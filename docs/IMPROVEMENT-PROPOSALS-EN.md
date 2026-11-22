@@ -15,12 +15,7 @@ Statuses: `OPEN` (awaiting decision) · `ACCEPTED` (decided, not yet built) ·
 operational workflow may remain open) · `BUILT` (all stated acceptance met) ·
 `REJECTED` (considered and refused — kept so it is not raised again).
 
-Last updated: **2026-10-26** (P-21/P-22 OLET-path reconciliation; targeted
-OLET/joint regressions passed 84 tests / 218 assertions; P-26 now also has
-separate pose-derived β and dual-endpoint branch-station-projection diagnostics
-for supported P2P wall roots. `BranchStationProjectionCalculatorTest` (2/4),
-`JointPortGeometryDiagnosticServiceTest` (7/64), and `ComponentModellingTest`
-(75/518) pass; Pint and PHP syntax checks pass. No full Laravel suite was run).
+Last updated: **2026-11-22** (P-28 REDUCING TEE Table 6.1-8 primary-verified: v1.4.0 409 dims, 213 reducing pairs C/M 0.01mm / OD 0.25mm, SHA f254b75…052ab4 pp24-29, `TEEREDUCING` profile `ASME_B16_9_BW_TEE_REDUCING_THREE_PORTS_V1` + pair-key + `ComponentPoseService` derivation, `ButtWeldTeeGeometryProfileTest` 9 tests incl 213 sweep; `validate_packs.py` All 3+17 valid, no full suite run; p28-reducing-tee local-only. P-26 still has pose-derived β and dual-endpoint projection diagnostics; see AUDIT 2026-11-22.)
 
 ---
 

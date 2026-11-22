@@ -52,6 +52,8 @@
 
 > **Current increment — 2026-10-19:** [OrderGap mutation lock alignment](ORDER-GAP-LOCKING-EN.md) / [فارسی](ORDER-GAP-LOCKING-FA.md). **65 affected tests / 552 assertions PASS**, six new cases, including two real issue-versus-amend connection schedules. Project advisory → project → PO → item locks; fresh-state/lineage rechecks; legacy rules retained and controlled issued-content freeze unchanged. No new roles/MTO authority/reconciliation writer or full-suite/production claim. Evidence: `docs/evidence/2026-10-19-order-gap-locking/summary.json`. Next recommendations are design/review, not enabled post-issue amendment or capacity release. Older current/next notices below are historical.
 
+> **2026-11-22 — P-28 B16.9 reducing tees delivered (reference + geometry):** straight tees `Table 6.1-7` (33) and reducing tees `Table 6.1-8` (213 pair-key) plus reducers `Table 6.1-11` (64) now in `fitting-dimensions.ref.json` **v1.4.0 409 dims**, primary-verified SHA `f254b756…052ab4`. Geometry `BW_TEE_REDUCING_THREE_PORTS_V1` with `ComponentPoseService` run×branch derivation per ADR-061. See `B16-9-SOURCE-REVIEW-2026-09-28.md` and `AUDIT-2026-11-22-DOC-CODE-ALIGNMENT-EN.md`.
+
 # Piping Discipline Completion Roadmap — EPCC Platform
 
 Date: **2026-10-05**
