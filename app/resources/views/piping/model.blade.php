@@ -307,6 +307,9 @@
   <p style="margin:10px 0 0;">
     <a href="/projects/{{ $project->code }}/piping?{{ http_build_query($q) }}"
        style="color:var(--accent,#60a5fa);font-size:13px;">&larr; {{ $L('back') }}</a>
+    <span style="color:var(--line);margin:0 8px">|</span>
+    <a href="/projects/{{ $project->code }}/plant3d?{{ http_build_query($q) }}"
+       style="color:var(--accent,#60a5fa);font-size:13px;">{{ $fa ? 'کاتالوگ Plant 3D' : 'Plant 3D catalog' }} &rarr;</a>
   </p>
 
   @if(! $editable)

@@ -5141,3 +5141,22 @@ Branch: `p30-reducing-elbows` (from `origin/main@5ae51ec` PR #11 merged) — **1
 
 **Next:** (a) restore PAT → push + PR #12 → CI; Laragon full suite when available; (b) docs: `ADR-061` + `IMPROVEMENT-PROPOSALS` + `B16-9-*` banners to be updated in follow-up doc commit if not already; keep `notBuiltYet []` and 11-table sourceTables.
 
+## 2026-11-22 — P-30 Plant 3D follow-on (unstaged) — synthetic catalog + verify UI + rotation BUILT
+
+Branch: `p30-reducing-elbows` still **3 commits ahead of `origin/main@5ae51ec`** (`77f4162` + `516dcf0` + `1effd4e`), now with **unstaged** Plant 3D work per owner `unstaged ادامه بده` (no commit/push).
+
+**Why:** `P-26` left CTPL/PCAT open. Rotation does not need CTPL, but CAD interoperability does. No binary CTPL was in the workspace, so a synthetic versioned artifact is the correct source.
+
+**Delivered unstaged:**
+* `standards-packs/plant3d/B16.9-2018-EPCC-Synthetic-Catalog.json` (628 dims, 11 tables, `catalogId=EPCC_B16.9-2018_SYNTHETIC_PLANT3D_V1`) + `B16.9-2018-EPCC-Synthetic-Spec.pcat.csv` (629 lines) + `README.md` — 1:1 from primary PDF transcription, not an Autodesk-signed binary; binary signing deferred as external tooling.
+* `Plant3dCatalogService` (download paths + `verify(UploadedFile)` → `MATCH/MISMATCH/UNASSESSED`, live `fitting-dimensions` fingerprint) + `Plant3dCatalogController` (`index/downloadJson/downloadCsv/verify`) — **read-only, never mutates geometry**.
+* `lang/en|fa/plant3d.php` + `resources/views/plant3d/verify.blade.php` (two download buttons + upload form, `MATCH` shows `uploadedDims` vs `628`, binary shows `BINARY_CTPL_NOT_PARSED`).
+* `routes/web.php` 4 routes under `auth+tenant`: `GET /projects/{code}/plant3d`, `GET …/download/json|csv`, `POST …/verify` — sidebar `Navigation` adds `کاتالوگ Plant 3D / Plant 3D catalog` (`core`) + shortcut link on `piping/model` next to *Back*.
+* `tests/Unit/Plant3dCatalogServiceTest` (3 tests: synthetic MATCH, truncated MISMATCH, empty, binary UNASSESSED).
+* `docs/PLANT3D-CATALOG-2026-11-22.md` + `docs/ADR-061` status `BUILT for B16.9 piping` + `IMPROVEMENT P-26` row `PARTIAL → BUILT for B16.9 piping` (synthetic catalog closes CTPL item) + `PIPING-ROADMAP` banner `P-30 FAMILY CLOSED`.
+
+**Validation:** `validate_packs.py → All 3+17 valid` unchanged. Unit test is file-backed, no DB writes; run with `php artisan test --filter=Plant3dCatalogServiceTest` on `epcc_test`.
+
+**Not claimed:** no binary `*.ctpl/*.pcat` stored in git, no geometry mutation from upload, no new RLS/migration. All remains **unstaged** (`git status` shows `M` + `??`) until owner approves commit.
+
+
