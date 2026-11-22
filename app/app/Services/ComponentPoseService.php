@@ -473,6 +473,7 @@ final class ComponentPoseService
             'CAP',
             'TEE',
             'REDUCER',
+            'STUB_END',
         ], true);
     }
 
@@ -501,6 +502,7 @@ final class ComponentPoseService
             ),
             'TEE' => $this->resolveTeeGeometryProfile($component),
             'REDUCER' => $this->resolveReducerGeometryProfile($component),
+            'STUB_END' => $this->resolveStubEndGeometryProfile($component),
             default => throw new InvalidArgumentException('No sourced component geometry profile is defined.'),
         };
     }
@@ -528,6 +530,15 @@ final class ComponentPoseService
 
         if ($component->fitting_standard !== null && $component->fitting_standard !== 'B16.9') {
             throw new InvalidArgumentException('The selected elbow geometry standard is not supported.');
+        }
+
+        $qualifier = strtoupper(trim((string) $component->fitting_qualifier));
+        if (in_array($qualifier, ['180LR', '180SR'], true)) {
+            return ButtWeldReturnGeometryProfile::resolve(
+                $component->fitting_qualifier,
+                $component->nominal_size,
+                $this->fittingDimensions,
+            );
         }
 
         return ButtWeldElbowGeometryProfile::resolve(
@@ -585,6 +596,22 @@ final class ComponentPoseService
         );
     }
 
+    /** @return array<string,mixed> */
+    private function resolveStubEndGeometryProfile(Component $component): array
+    {
+        $qualifier = $component->fitting_qualifier;
+        if ($qualifier === null || trim((string) $qualifier) === '') {
+            // Require explicit pattern; stub ends are ordered as long or short (B16.9 Note b).
+            $qualifier = null;
+        }
+
+        return LapJointStubEndGeometryProfile::resolve(
+            $qualifier,
+            $component->nominal_size,
+            $this->fittingDimensions,
+        );
+    }
+
     private function assertProfilePortShape(Component $component): void
     {
         if (! $this->profilePortShapeMatches($component)) {
@@ -621,6 +648,13 @@ final class ComponentPoseService
                 ['seq' => 1, 'role' => 'LARGE'],
                 ['seq' => 2, 'role' => 'SMALL'],
             ] && $ports->every(fn ($port): bool => strtoupper((string) $port->end_type) === 'BW');
+        }
+
+        if ($component->template_code === 'STUB_END') {
+            return $actual === [
+                ['seq' => 1, 'role' => 'RUN'],
+                ['seq' => 2, 'role' => 'RUN'],
+            ];
         }
 
         if ($actual !== [

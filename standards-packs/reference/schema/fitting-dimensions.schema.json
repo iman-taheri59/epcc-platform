@@ -100,7 +100,8 @@
        "ELBOW",
        "CAP",
        "TEE",
-       "REDUCER"
+       "REDUCER",
+       "STUB_END"
       ]
      },
      "qualifier": {
@@ -123,6 +124,7 @@
      "dimension": {
       "enum": [
        "CENTRE_TO_END",
+       "CENTRE_TO_CENTRE",
        "LENGTH"
       ]
      },
@@ -168,6 +170,26 @@
       "minimum": 1
      },
      "branchOdMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "backToFaceKmm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "barrelOdMaxMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "barrelOdMinMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "filletRmm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "lapDiaGmm": {
       "type": "number",
       "exclusiveMinimum": 0
      }
@@ -387,6 +409,141 @@
         },
         "sourceTable": {
          "const": "Table 6.1-11"
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "fitting": {
+         "const": "STUB_END"
+        }
+       },
+       "required": [
+        "fitting"
+       ]
+      },
+      "then": {
+       "required": [
+        "barrelOdMaxMm",
+        "barrelOdMinMm",
+        "filletRmm",
+        "lapDiaGmm"
+       ],
+       "properties": {
+        "dimension": {
+         "const": "LENGTH"
+        },
+        "symbol": {
+         "const": "F"
+        },
+        "qualifier": {
+         "enum": [
+          "LONG_PATTERN",
+          "SHORT_PATTERN"
+         ]
+        },
+        "sourceTable": {
+         "const": "Table 6.1-9"
+        }
+       }
+      },
+      "else": {
+       "not": {
+        "anyOf": [
+         {
+          "required": [
+           "barrelOdMaxMm"
+          ]
+         },
+         {
+          "required": [
+           "barrelOdMinMm"
+          ]
+         },
+         {
+          "required": [
+           "filletRmm"
+          ]
+         },
+         {
+          "required": [
+           "lapDiaGmm"
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "fitting": {
+         "const": "ELBOW"
+        },
+        "dimension": {
+         "const": "CENTRE_TO_CENTRE"
+        }
+       },
+       "required": [
+        "fitting",
+        "dimension"
+       ]
+      },
+      "then": {
+       "required": [
+        "backToFaceKmm"
+       ],
+       "properties": {
+        "symbol": {
+         "const": "O"
+        },
+        "qualifier": {
+         "enum": [
+          "LONG_RADIUS_180",
+          "SHORT_RADIUS_180"
+         ]
+        },
+        "sourceTable": {
+         "enum": [
+          "Table 6.1-3",
+          "Table 6.1-5"
+         ]
+        }
+       }
+      },
+      "else": {
+       "not": {
+        "required": [
+         "backToFaceKmm"
+        ]
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "fitting": {
+         "const": "ELBOW"
+        }
+       },
+       "required": [
+        "fitting"
+       ]
+      },
+      "then": {
+       "properties": {
+        "qualifier": {
+         "enum": [
+          "LONG_RADIUS_90",
+          "LONG_RADIUS_45",
+          "SHORT_RADIUS_90",
+          "LONG_RADIUS_180",
+          "SHORT_RADIUS_180",
+          "THREE_D_90",
+          "THREE_D_45"
+         ]
         }
        }
       }

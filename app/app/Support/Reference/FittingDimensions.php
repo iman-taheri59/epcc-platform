@@ -70,11 +70,18 @@ final class FittingDimensions
         $qualifier = match ($qualifier) {
             '90LR' => 'LONG_RADIUS_90',
             '45LR' => 'LONG_RADIUS_45',
+            '90SR' => 'SHORT_RADIUS_90',
+            '180LR' => 'LONG_RADIUS_180',
+            '180SR' => 'SHORT_RADIUS_180',
+            '90_3D' => 'THREE_D_90',
+            '45_3D' => 'THREE_D_45',
+            'LONG' => 'LONG_PATTERN',
+            'SHORT' => 'SHORT_PATTERN',
             'EQUAL' => 'STRAIGHT',
             '' => null,
             default => $qualifier,
         };
-        if (! in_array($fitting, ['ELBOW', 'CAP', 'TEE', 'REDUCER'], true)) {
+        if (! in_array($fitting, ['ELBOW', 'CAP', 'TEE', 'REDUCER', 'STUB_END'], true)) {
             return $this->unavailable('FITTING_NOT_COVERED');
         }
         if ($fitting === 'ELBOW' && $qualifier === null) {
@@ -85,9 +92,10 @@ final class FittingDimensions
             return $this->unavailable('RADIUS_UNSPECIFIED');
         }
         if (($fitting === 'CAP' && $qualifier !== null)
-            || ($fitting === 'ELBOW' && ! in_array($qualifier, ['LONG_RADIUS_90', 'LONG_RADIUS_45'], true))
+            || ($fitting === 'ELBOW' && ! in_array($qualifier, ['LONG_RADIUS_90', 'LONG_RADIUS_45', 'SHORT_RADIUS_90', 'LONG_RADIUS_180', 'SHORT_RADIUS_180', 'THREE_D_90', 'THREE_D_45'], true))
             || ($fitting === 'TEE' && ! in_array($qualifier, ['STRAIGHT', 'EQUAL', 'REDUCING'], true))
-            || ($fitting === 'REDUCER' && ! in_array($qualifier, ['CONCENTRIC', 'ECCENTRIC'], true))) {
+            || ($fitting === 'REDUCER' && ! in_array($qualifier, ['CONCENTRIC', 'ECCENTRIC'], true))
+            || ($fitting === 'STUB_END' && ! in_array($qualifier, ['LONG_PATTERN', 'SHORT_PATTERN'], true))) {
             return $this->unavailable('QUALIFIER_NOT_COVERED');
         }
         $size = $this->pipe->resolveLabel((string) $this->npsValue($nps));
@@ -206,12 +214,19 @@ final class FittingDimensions
             $definition = match ([$row['fitting'] ?? null, $row['qualifier']]) {
                 ['ELBOW', 'LONG_RADIUS_90'] => ['CENTRE_TO_END', 'A', 'Table 6.1-1'],
                 ['ELBOW', 'LONG_RADIUS_45'] => ['CENTRE_TO_END', 'B', 'Table 6.1-1'],
+                ['ELBOW', 'SHORT_RADIUS_90'] => ['CENTRE_TO_END', 'A', 'Table 6.1-4'],
+                ['ELBOW', 'LONG_RADIUS_180'] => ['CENTRE_TO_CENTRE', 'O', 'Table 6.1-3'],
+                ['ELBOW', 'SHORT_RADIUS_180'] => ['CENTRE_TO_CENTRE', 'O', 'Table 6.1-5'],
+                ['ELBOW', 'THREE_D_90'] => ['CENTRE_TO_END', 'A', 'Table 6.1-6'],
+                ['ELBOW', 'THREE_D_45'] => ['CENTRE_TO_END', 'B', 'Table 6.1-6'],
                 ['CAP', null] => ['LENGTH', 'E', 'Table 6.1-10'],
                 ['TEE', 'STRAIGHT'] => ['CENTRE_TO_END', 'C', 'Table 6.1-7'],
                 ['TEE', 'EQUAL'] => ['CENTRE_TO_END', 'C', 'Table 6.1-7'],
                 ['TEE', 'REDUCING'] => ['CENTRE_TO_END', 'C', 'Table 6.1-8'],
                 ['REDUCER', 'CONCENTRIC'] => ['LENGTH', 'H', 'Table 6.1-11'],
                 ['REDUCER', 'ECCENTRIC'] => ['LENGTH', 'H', 'Table 6.1-11'],
+                ['STUB_END', 'LONG_PATTERN'] => ['LENGTH', 'F', 'Table 6.1-9'],
+                ['STUB_END', 'SHORT_PATTERN'] => ['LENGTH', 'F', 'Table 6.1-9'],
                 default => null,
             };
             $size = $this->pipe->resolveLabel($row['nps']);
@@ -270,6 +285,39 @@ final class FittingDimensions
             } elseif (array_key_exists('limitingWallThicknessMm', $row) || array_key_exists('e1Mm', $row)
                 || array_key_exists('requiresManufacturerAgreement', $row)) {
                 throw new RuntimeException('Cap applicability fields on a non-cap row.');
+            }
+            # ELBOW returns (CENTRE_TO_CENTRE) carry backToFaceKmm
+            if (($row['fitting'] ?? null) === 'ELBOW' && ($row['dimension'] ?? null) === 'CENTRE_TO_CENTRE') {
+                if (! $this->positiveNumber($row['backToFaceKmm'] ?? null)) {
+                    throw new RuntimeException('ELBOW return backToFaceKmm missing or invalid.');
+                }
+                if (($row['qualifier'] ?? null) === 'LONG_RADIUS_180' && ($row['sourceTable'] ?? null) !== 'Table 6.1-3') {
+                    throw new RuntimeException('LONG_RADIUS_180 must be Table 6.1-3.');
+                }
+                if (($row['qualifier'] ?? null) === 'SHORT_RADIUS_180' && ($row['sourceTable'] ?? null) !== 'Table 6.1-5') {
+                    throw new RuntimeException('SHORT_RADIUS_180 must be Table 6.1-5.');
+                }
+            } elseif (array_key_exists('backToFaceKmm', $row)) {
+                throw new RuntimeException('backToFaceKmm on non-return row.');
+            }
+            # STUB_END carries barrel and lap fields
+            if (($row['fitting'] ?? null) === 'STUB_END') {
+                foreach (['barrelOdMaxMm','barrelOdMinMm','filletRmm','lapDiaGmm'] as $field) {
+                    if (! $this->positiveNumber($row[$field] ?? null)) {
+                        throw new RuntimeException('STUB_END field '.$field.' missing or invalid.');
+                    }
+                }
+                if ($row['barrelOdMinMm'] >= $row['barrelOdMaxMm']) {
+                    throw new RuntimeException('STUB_END barrel min >= max.');
+                }
+                if (($row['sourceTable'] ?? null) !== 'Table 6.1-9') {
+                    throw new RuntimeException('STUB_END must be Table 6.1-9.');
+                }
+                if (! in_array($row['dimension'] ?? null, ['LENGTH'], true) || ($row['symbol'] ?? null) !== 'F') {
+                    throw new RuntimeException('STUB_END must be LENGTH F.');
+                }
+            } elseif (array_key_exists('barrelOdMaxMm', $row) || array_key_exists('barrelOdMinMm', $row) || array_key_exists('filletRmm', $row) || array_key_exists('lapDiaGmm', $row)) {
+                throw new RuntimeException('Stub fields on non-STUB_END row.');
             }
             if (($row['fitting'] ?? null) === 'TEE' && ($row['qualifier'] ?? null) === 'REDUCING') {
                 $key = $this->keyPair($row['fitting'], $row['qualifier'], $row['dn'], $row['branchDn']);

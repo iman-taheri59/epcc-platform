@@ -13,7 +13,7 @@
     $triangleFormOpen = $inputMode === 'DIMENSIONED_TRIANGLE';
 @endphp
 
-@if(! in_array($component->template_code, ['PIPE', 'NIPPLE', 'ELBOW', 'CAP', 'TEE', 'REDUCER'], true))
+@if(! in_array($component->template_code, ['PIPE', 'NIPPLE', 'ELBOW', 'CAP', 'TEE', 'REDUCER', 'STUB_END'], true))
   <div style="color:var(--muted);font-size:10px;line-height:1.6;">{{ $L('geometryUnsupported') }}</div>
 @else
   <div style="font-size:11px;line-height:1.6;">
@@ -37,6 +37,10 @@
         <div style="margin-bottom:4px;color:var(--muted);font-size:10px;">
           <bdi>{{ $profileParameters['standard_code'] ?? 'B16.9' }}-{{ $profileParameters['standard_edition_year'] ?? '2018' }} · {{ $profileParameters['source_table'] ?? 'Table 6.1-1' }} · {{ $profileParameters['dimension_symbol'] ?? '—' }} = {{ $formatMm($profileParameters['center_to_end_mm']) }} mm</bdi>
         </div>
+      @elseif(isset($profileParameters['center_to_center_O_mm']))
+        <div style="margin-bottom:4px;color:var(--muted);font-size:10px;">
+          <bdi>{{ $profileParameters['standard_code'] ?? 'B16.9' }}-{{ $profileParameters['standard_edition_year'] ?? '2018' }} · {{ $profileParameters['source_table'] ?? 'Table 6.1-3' }} · O (centre-to-centre) = {{ $formatMm($profileParameters['center_to_center_O_mm']) }} mm · K (back-to-face) = {{ $formatMm($profileParameters['back_to_face_K_mm'] ?? 0) }} mm</bdi>
+        </div>
       @endif
     @endif
     @if($component->template_code === 'TEE' && isset($profileParameters['run_centre_to_end_mm']))
@@ -47,6 +51,11 @@
     @if($component->template_code === 'REDUCER' && isset($profileParameters['end_to_end_h_mm']))
       <div style="margin-bottom:4px;color:var(--muted);font-size:10px;">
         <bdi>B16.9-2018 · {{ $profileParameters['source_table'] ?? 'Table 6.1-11' }} · H = {{ $formatMm($profileParameters['end_to_end_h_mm']) }} mm @if(($profileParameters['fitting_qualifier'] ?? '') === 'ECCENTRIC' && isset($profileParameters['eccentric_offset_y_mm'])) · {{ $L('eccentricOffset') ?? 'eccentric offset' }} = {{ $formatMm($profileParameters['eccentric_offset_y_mm']) }} mm @endif</bdi>
+      </div>
+    @endif
+    @if($component->template_code === 'STUB_END' && isset($profileParameters['pattern_length_F_mm']))
+      <div style="margin-bottom:4px;color:var(--muted);font-size:10px;">
+        <bdi>B16.9-2018 · {{ $profileParameters['source_table'] ?? 'Table 6.1-9' }} · F ({{ $profileParameters['fitting_qualifier'] ?? '—' }}) = {{ $formatMm($profileParameters['pattern_length_F_mm']) }} mm · G (lap dia) = {{ $formatMm($profileParameters['lap_G_mm'] ?? 0) }} mm · R (fillet) = {{ $formatMm($profileParameters['fillet_R_mm'] ?? 0) }} mm · barrel Max/Min = {{ $formatMm($profileParameters['barrel_od_max_mm'] ?? 0) }}/{{ $formatMm($profileParameters['barrel_od_min_mm'] ?? 0) }} mm</bdi>
       </div>
     @endif
     <div>

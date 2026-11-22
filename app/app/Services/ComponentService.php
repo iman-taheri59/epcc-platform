@@ -12,6 +12,10 @@ use App\Models\Port;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\LineReleaseState;
+use App\Services\ButtWeldElbowGeometryProfile;
+use App\Services\ButtWeldReturnGeometryProfile;
+use App\Services\ForgedFittingElbowGeometryProfile;
+use App\Services\LapJointStubEndGeometryProfile;
 use App\Support\Reference\PipeReference;
 use App\Support\Reference\PipeSize;
 use Illuminate\Support\Collection;
@@ -612,6 +616,37 @@ final class ComponentService
             return ['standard' => 'B16.9', 'qualifier' => $qualifier, 'classDesignation' => null, 'endType' => null];
         }
 
+        if ($templateCode === 'STUB_END') {
+            if ($standard !== null && $standard !== 'B16.9') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null || $endType !== null) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.fitting_qualifier_not_applicable'),
+                ]);
+            }
+            if ($qualifier === '') {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_required'),
+                ]);
+            }
+            // Normalize LONG/SHORT aliases
+            if ($qualifier === 'LONG') {
+                $qualifier = 'LONG_PATTERN';
+            } elseif ($qualifier === 'SHORT') {
+                $qualifier = 'SHORT_PATTERN';
+            }
+            if (! in_array($qualifier, LapJointStubEndGeometryProfile::SUPPORTED_QUALIFIERS, true)) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_required'),
+                ]);
+            }
+
+            return ['standard' => 'B16.9', 'qualifier' => $qualifier, 'classDesignation' => null, 'endType' => null];
+        }
+
         if ($templateCode !== 'ELBOW') {
             if ($qualifier !== '' || $standard !== null || $classDesignation !== null || $endType !== null) {
                 throw ValidationException::withMessages([
@@ -674,7 +709,11 @@ final class ComponentService
         }
 
         if ($standard === 'B16.9') {
-            if (! in_array($qualifier, ButtWeldElbowGeometryProfile::SUPPORTED_QUALIFIERS, true)) {
+            $allowedElbowQualifiers = array_merge(
+                ButtWeldElbowGeometryProfile::SUPPORTED_QUALIFIERS,
+                ButtWeldReturnGeometryProfile::SUPPORTED_QUALIFIERS,
+            );
+            if (! in_array($qualifier, $allowedElbowQualifiers, true)) {
                 throw ValidationException::withMessages([
                     'fitting_qualifier' => __('epcc.component.elbow_qualifier_required'),
                 ]);
@@ -691,7 +730,11 @@ final class ComponentService
         // A legacy 90LR/45LR value already names the B16.9 geometry path.
         // This preserves existing callers while new UI submissions also store
         // the standard explicitly.
-        if (in_array($qualifier, ButtWeldElbowGeometryProfile::SUPPORTED_QUALIFIERS, true)) {
+        $legacyAllowed = array_merge(
+            ButtWeldElbowGeometryProfile::SUPPORTED_QUALIFIERS,
+            ButtWeldReturnGeometryProfile::SUPPORTED_QUALIFIERS,
+        );
+        if (in_array($qualifier, $legacyAllowed, true)) {
             if ($firstPortEnd !== 'BW') {
                 throw ValidationException::withMessages([
                     'fitting_qualifier' => __('epcc.component.elbow_qualifier_requires_bw'),

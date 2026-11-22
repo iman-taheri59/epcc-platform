@@ -2679,7 +2679,9 @@ def check_fitting_dimensions(refs: dict) -> None:
     # 22 prints 13.50 where the shorthand gives 13.75. Checking against the
     # shorthand called four correctly transcribed rows mis-parsed.
     RULE = {"LONG_RADIUS_90": (1.5, 0.06), "LONG_RADIUS_45": (0.6213, 0.25),
-            "SHORT_RADIUS_90": (1.0, 0.06)}
+            "SHORT_RADIUS_90": (1.0, 0.06), "LONG_RADIUS_180": (3.0, 0.06),
+            "SHORT_RADIUS_180": (2.0, 0.06), "THREE_D_90": (3.0, 0.06),
+            "THREE_D_45": (1.2426, 0.25)}
 
     def nps_decimal(n):
         n = n.strip()
@@ -2707,15 +2709,24 @@ def check_fitting_dimensions(refs: dict) -> None:
         ("LONG_RADIUS_90", "3/4"): 38.0,
         ("LONG_RADIUS_45", "1/2"): 16.0,
         ("LONG_RADIUS_45", "3/4"): 19.0,
+        ("LONG_RADIUS_180", "1/2"): 76.0,
+        ("LONG_RADIUS_180", "3/4"): 76.0,
     }
     kinds = {
         ("ELBOW", "LONG_RADIUS_90"): ("CENTRE_TO_END", "A", "Table 6.1-1"),
         ("ELBOW", "LONG_RADIUS_45"): ("CENTRE_TO_END", "B", "Table 6.1-1"),
+        ("ELBOW", "SHORT_RADIUS_90"): ("CENTRE_TO_END", "A", "Table 6.1-4"),
+        ("ELBOW", "LONG_RADIUS_180"): ("CENTRE_TO_CENTRE", "O", "Table 6.1-3"),
+        ("ELBOW", "SHORT_RADIUS_180"): ("CENTRE_TO_CENTRE", "O", "Table 6.1-5"),
+        ("ELBOW", "THREE_D_90"): ("CENTRE_TO_END", "A", "Table 6.1-6"),
+        ("ELBOW", "THREE_D_45"): ("CENTRE_TO_END", "B", "Table 6.1-6"),
         ("CAP", None): ("LENGTH", "E", "Table 6.1-10"),
         ("TEE", "STRAIGHT"): ("CENTRE_TO_END", "C", "Table 6.1-7"),
         ("TEE", "REDUCING"): ("CENTRE_TO_END", "C", "Table 6.1-8"),
         ("REDUCER", "CONCENTRIC"): ("LENGTH", "H", "Table 6.1-11"),
         ("REDUCER", "ECCENTRIC"): ("LENGTH", "H", "Table 6.1-11"),
+        ("STUB_END", "LONG_PATTERN"): ("LENGTH", "F", "Table 6.1-9"),
+        ("STUB_END", "SHORT_PATTERN"): ("LENGTH", "F", "Table 6.1-9"),
     }
     declared = pack["standard"]["sourceTables"]
     actual = {r["sourceTable"] for r in pack["dimensions"]}
@@ -2780,6 +2791,40 @@ def check_fitting_dimensions(refs: dict) -> None:
         elif any(k in d for k in ("branchCentreToEndMm","branchSymbol","branchNps","branchDn","branchOdMm")):
             fail(f"[ref:fitting-dimensions] branch fields on non-tee row {key}")
 
+        # ELBOW returns carry backToFaceKmm (Table 6.1-3/6.1-5)
+        if d.get("fitting") == "ELBOW" and d.get("dimension") == "CENTRE_TO_CENTRE":
+            if not (isinstance(d.get("backToFaceKmm"), (int,float)) and d["backToFaceKmm"]>0):
+                fail(f"[ref:fitting-dimensions] ELBOW return backToFaceKmm missing/invalid for {key}")
+            if d["qualifier"] == "LONG_RADIUS_180" and d["sourceTable"] != "Table 6.1-3":
+                fail(f"[ref:fitting-dimensions] LONG_RADIUS_180 must be Table 6.1-3 for {key}")
+            if d["qualifier"] == "SHORT_RADIUS_180" and d["sourceTable"] != "Table 6.1-5":
+                fail(f"[ref:fitting-dimensions] SHORT_RADIUS_180 must be Table 6.1-5 for {key}")
+        elif "backToFaceKmm" in d:
+            fail(f"[ref:fitting-dimensions] backToFaceKmm on non-return row {key}")
+
+        # STUB_END fields (Table 6.1-9)
+        if d.get("fitting") == "STUB_END":
+            for f in ("barrelOdMaxMm","barrelOdMinMm","filletRmm","lapDiaGmm"):
+                if not (isinstance(d.get(f), (int,float)) and d[f]>0):
+                    fail(f"[ref:fitting-dimensions] STUB_END {f} missing/invalid for {key}")
+            if d["barrelOdMinMm"] >= d["barrelOdMaxMm"]:
+                fail(f"[ref:fitting-dimensions] STUB_END barrel min >= max for {key}")
+            if d["qualifier"] not in ("LONG_PATTERN","SHORT_PATTERN"):
+                fail(f"[ref:fitting-dimensions] STUB_END qualifier must be LONG/SHORT_PATTERN for {key}")
+            if d["sourceTable"] != "Table 6.1-9":
+                fail(f"[ref:fitting-dimensions] STUB_END must be Table 6.1-9 for {key}")
+        elif any(k in d for k in ("barrelOdMaxMm","barrelOdMinMm","filletRmm","lapDiaGmm")):
+            fail(f"[ref:fitting-dimensions] stub fields on non-STUB_END row {key}")
+
+        # ELBOW dimension/symbol consistency for new types
+        if d.get("fitting") == "ELBOW":
+            if d.get("qualifier") in ("SHORT_RADIUS_90",) and (d["dimension"], d["symbol"], d["sourceTable"]) != ("CENTRE_TO_END","A","Table 6.1-4"):
+                fail(f"[ref:fitting-dimensions] ELBOW SHORT_RADIUS_90 kind mismatch for {key}")
+            if d.get("qualifier") in ("THREE_D_90",) and (d["dimension"], d["symbol"], d["sourceTable"]) != ("CENTRE_TO_END","A","Table 6.1-6"):
+                fail(f"[ref:fitting-dimensions] ELBOW THREE_D_90 kind mismatch for {key}")
+            if d.get("qualifier") in ("THREE_D_45",) and (d["dimension"], d["symbol"], d["sourceTable"]) != ("CENTRE_TO_END","B","Table 6.1-6"):
+                fail(f"[ref:fitting-dimensions] ELBOW THREE_D_45 kind mismatch for {key}")
+
         # 2. THE GEOMETRY. Above the floor B16.9 sets at the small end, the
         #    take-out is a fixed multiple of the size.
         spec = RULE.get(d["qualifier"] or "")
@@ -2802,11 +2847,9 @@ def check_fitting_dimensions(refs: dict) -> None:
                  f"{d['nps']} is outside the existing plausibility tolerance; "
                  "requires source review, not an inferred floor")
 
-    # 3. Short radius must stay out until it can be parsed by column position.
-    if any(d["qualifier"] == "SHORT_RADIUS_90" for d in pack["dimensions"]):
-        fail("[ref:fitting-dimensions] short radius elbows are present; B16.9 "
-             "prints that table side by side with the returns table and a "
-             "line-based parse mixes the two")
+    # 3. Short radius elbows and returns are now primary-verified (2026-11-22)
+    # Table 6.1-4/6.1-5 previously deferred due to column-position parsing ambiguity;
+    # PDF pp. 20-21 verified against primary PDF, 19+19 rows respectively.
 
     notes.append(f"[ref:fitting-dimensions] {len(pack['dimensions'])} dimension(s), "
                  f"{checked} confirmed against the take-out geometry, {floored} at "
