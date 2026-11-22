@@ -31,7 +31,7 @@ final class Plant3dCatalogService
     /** @return array{path:string,filename:string,mime:string} */
     public function syntheticJson(): array
     {
-        $path = base_path(self::SYNTHETIC_JSON);
+        $path = $this->resolvePackPath(self::SYNTHETIC_JSON);
         if (! is_file($path)) {
             throw new InvalidArgumentException('Synthetic Plant 3D JSON catalog is not available.');
         }
@@ -42,12 +42,32 @@ final class Plant3dCatalogService
     /** @return array{path:string,filename:string,mime:string} */
     public function syntheticCsv(): array
     {
-        $path = base_path(self::SYNTHETIC_CSV);
+        $path = $this->resolvePackPath(self::SYNTHETIC_CSV);
         if (! is_file($path)) {
             throw new InvalidArgumentException('Synthetic Plant 3D PCAT CSV is not available.');
         }
 
         return ['path' => $path, 'filename' => 'B16.9-2018-EPCC-Synthetic-Spec.pcat.csv', 'mime' => 'text/csv'];
+    }
+
+    private function resolvePackPath(string $relative): string
+    {
+        // $relative is like 'standards-packs/...' from repo root.
+        // In Laravel app/ context base_path is app/, so repo root is base_path('../'.$relative).
+        // In plain PHPUnit (no app booted) fallback to dirname traversal.
+        if (function_exists('base_path')) {
+            try {
+                $candidate = base_path('../' . $relative);
+                if (is_string($candidate) && $candidate !== '') {
+                    return $candidate;
+                }
+            } catch (\Throwable $e) {
+                // fall through to filesystem fallback
+            }
+        }
+
+        // Fallback: Service is at app/app/Services -> 3 levels up is repo root.
+        return dirname(__DIR__, 3) . '/' . $relative;
     }
 
     /**
@@ -173,7 +193,7 @@ final class Plant3dCatalogService
     private function referenceFingerprint(): array
     {
         // Derive from the live reference pack, not hardcoded
-        $packPath = base_path('standards-packs/reference/fitting-dimensions.ref.json');
+        $packPath = $this->resolvePackPath('standards-packs/reference/fitting-dimensions.ref.json');
         $pack = json_decode((string) file_get_contents($packPath), true);
         $tables = $pack['standard']['sourceTables'] ?? [];
 

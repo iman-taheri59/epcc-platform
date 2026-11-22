@@ -8,7 +8,7 @@ use App\Services\Plant3dCatalogService;
 use App\Support\Reference\FittingDimensions;
 use App\Support\Reference\PipeReference;
 use Illuminate\Http\UploadedFile;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 final class Plant3dCatalogServiceTest extends TestCase
 {
