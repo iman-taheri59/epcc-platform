@@ -181,11 +181,11 @@ final class ComponentModellingTest extends TestCase
         }
 
         foreach ([
-            ['90SR', 'fitting_qualifier'],
+            ['90XX', 'fitting_qualifier'],
             // An unqualified 45 is a B16.11 angle, so the safe error is to
             // require its explicit standard rather than imply B16.9 semantics.
             ['45', 'fitting_standard'],
-            ['180LR', 'fitting_qualifier'],
+            ['180XX', 'fitting_qualifier'],
         ] as [$unsupported, $expectedField]) {
             try {
                 $this->asOwner(fn () => $this->svc()->place($line, $this->owner(), 'ELBOW', [

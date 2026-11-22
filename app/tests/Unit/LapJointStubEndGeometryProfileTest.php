@@ -21,16 +21,16 @@ final class LapJointStubEndGeometryProfileTest extends TestCase
         self::assertSame('1', $profile['profile_revision']);
         self::assertSame([1, 2], array_column($profile['ports'], 'seq'));
         self::assertSame(['RUN', 'RUN'], array_column($profile['ports'], 'role'));
-        // NPS 6 long F=152, barrel Max 172.7 Min 168.8, R=10, G=222
-        self::assertSame(152.0, $profile['profile_parameters']['pattern_length_F_mm']);
-        self::assertSame(172.7, $profile['profile_parameters']['barrel_od_max_mm']);
-        self::assertSame(168.8, $profile['profile_parameters']['barrel_od_min_mm']);
-        self::assertSame(10.0, $profile['profile_parameters']['fillet_R_mm']);
-        self::assertSame(222.0, $profile['profile_parameters']['lap_G_mm']);
+        // NPS 6 long F=203, barrel Max 171.3 Min 167.5, R=13, G=216 per Table 6.1-9
+        self::assertSame(203.0, $profile['profile_parameters']['pattern_length_F_mm']);
+        self::assertSame(171.3, $profile['profile_parameters']['barrel_od_max_mm']);
+        self::assertSame(167.5, $profile['profile_parameters']['barrel_od_min_mm']);
+        self::assertSame(13.0, $profile['profile_parameters']['fillet_R_mm']);
+        self::assertSame(216.0, $profile['profile_parameters']['lap_G_mm']);
         self::assertSame('F', $profile['profile_parameters']['dimension_symbol']);
         self::assertSame('Table 6.1-9', $profile['profile_parameters']['source_table']);
         self::assertVector([0, 0, 0], $profile['ports'][0]['point_local_mm']);
-        self::assertVector([152, 0, 0], $profile['ports'][1]['point_local_mm']);
+        self::assertVector([203, 0, 0], $profile['ports'][1]['point_local_mm']);
         self::assertVector([-1, 0, 0], $profile['ports'][0]['outward_direction_local']);
         self::assertVector([1, 0, 0], $profile['ports'][1]['outward_direction_local']);
         self::assertFalse($profile['roll_affects_port_geometry']);
@@ -41,7 +41,7 @@ final class LapJointStubEndGeometryProfileTest extends TestCase
         $profile = LapJointStubEndGeometryProfile::resolve('SHORT_PATTERN', '6', $this->dimensions());
         self::assertSame('RESOLVED', $profile['status']);
         self::assertSame(LapJointStubEndGeometryProfile::SHORT_PATTERN_PROFILE_ID, $profile['profile_id']);
-        self::assertSame(76.0, $profile['profile_parameters']['pattern_length_F_mm']);
+        self::assertSame(89.0, $profile['profile_parameters']['pattern_length_F_mm']);
         self::assertSame('Table 6.1-9', $profile['profile_parameters']['source_table']);
     }
 
@@ -50,9 +50,9 @@ final class LapJointStubEndGeometryProfileTest extends TestCase
         $long = LapJointStubEndGeometryProfile::resolve('LONG', '6', $this->dimensions());
         $short = LapJointStubEndGeometryProfile::resolve('SHORT', '6', $this->dimensions());
         self::assertSame('RESOLVED', $long['status']);
-        self::assertSame(152.0, $long['profile_parameters']['pattern_length_F_mm']);
+        self::assertSame(203.0, $long['profile_parameters']['pattern_length_F_mm']);
         self::assertSame('RESOLVED', $short['status']);
-        self::assertSame(76.0, $short['profile_parameters']['pattern_length_F_mm']);
+        self::assertSame(89.0, $short['profile_parameters']['pattern_length_F_mm']);
     }
 
     public function test_stub_end_roll_does_not_clock_ports(): void
@@ -81,8 +81,8 @@ final class LapJointStubEndGeometryProfileTest extends TestCase
         // Axisymmetric: points along X unaffected by roll
         self::assertVector([0, 0, 0], $resolved0['ports'][0]['point_model']);
         self::assertVector([0, 0, 0], $resolved90['ports'][0]['point_model']);
-        self::assertVector([152, 0, 0], $resolved0['ports'][1]['point_model']);
-        self::assertVector([152, 0, 0], $resolved90['ports'][1]['point_model']);
+        self::assertVector([203, 0, 0], $resolved0['ports'][1]['point_model']);
+        self::assertVector([203, 0, 0], $resolved90['ports'][1]['point_model']);
     }
 
     public function test_missing_or_uncovered_is_unresolved(): void

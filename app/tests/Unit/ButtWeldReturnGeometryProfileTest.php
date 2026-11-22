@@ -22,9 +22,9 @@ final class ButtWeldReturnGeometryProfileTest extends TestCase
         self::assertSame('1', $profile['profile_revision']);
         self::assertSame([1, 2], array_column($profile['ports'], 'seq'));
         self::assertSame(['RUN', 'RUN'], array_column($profile['ports'], 'role'));
-        // NPS 6: O=457, K=305
+        // NPS 6: O=457, K=313 per Table 6.1-3
         self::assertSame(457.0, $profile['profile_parameters']['center_to_center_O_mm']);
-        self::assertSame(305.0, $profile['profile_parameters']['back_to_face_K_mm']);
+        self::assertSame(313.0, $profile['profile_parameters']['back_to_face_K_mm']);
         self::assertSame('O', $profile['profile_parameters']['dimension_symbol']);
         self::assertSame('K', $profile['profile_parameters']['back_dimension_symbol']);
         self::assertSame('Table 6.1-3', $profile['profile_parameters']['source_table']);
@@ -41,9 +41,9 @@ final class ButtWeldReturnGeometryProfileTest extends TestCase
         $profile = ButtWeldReturnGeometryProfile::resolve('180SR', '6', $this->dimensions());
         self::assertSame('RESOLVED', $profile['status']);
         self::assertSame(ButtWeldReturnGeometryProfile::SHORT_RADIUS_PROFILE_ID, $profile['profile_id']);
-        // NPS 6 SR: O=152, K=114
-        self::assertSame(152.0, $profile['profile_parameters']['center_to_center_O_mm']);
-        self::assertSame(114.0, $profile['profile_parameters']['back_to_face_K_mm']);
+        // NPS 6 SR: O=305, K=237 per Table 6.1-5
+        self::assertSame(305.0, $profile['profile_parameters']['center_to_center_O_mm']);
+        self::assertSame(237.0, $profile['profile_parameters']['back_to_face_K_mm']);
         self::assertSame('Table 6.1-5', $profile['profile_parameters']['source_table']);
     }
 

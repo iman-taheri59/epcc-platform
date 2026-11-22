@@ -22,8 +22,9 @@ final class FittingDimensionsTest extends TestCase
         self::assertCount(574, $pack['dimensions']);
         foreach ($pack['dimensions'] as $row) {
             if ($row['requiresManufacturerAgreement'] ?? false) { continue; }
-            $result = $this->reader()->lookup($row['fitting'], $row['qualifier'], $row['nps'], $row['limitingWallThicknessMm'] ?? null);
-            self::assertSame('AVAILABLE', $result['status']);
+            $branchNps = $row['branchNps'] ?? null;
+            $result = $this->reader()->lookup($row['fitting'], $row['qualifier'], $row['nps'], $row['limitingWallThicknessMm'] ?? null, $branchNps);
+            self::assertSame('AVAILABLE', $result['status'], json_encode($row));
             self::assertSame($row, $result['row']);
             self::assertSame($pack['standard'], $result['source']['standard']);
         }
