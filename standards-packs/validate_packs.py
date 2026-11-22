@@ -2713,6 +2713,7 @@ def check_fitting_dimensions(refs: dict) -> None:
         ("ELBOW", "LONG_RADIUS_45"): ("CENTRE_TO_END", "B", "Table 6.1-1"),
         ("CAP", None): ("LENGTH", "E", "Table 6.1-10"),
         ("TEE", "STRAIGHT"): ("CENTRE_TO_END", "C", "Table 6.1-7"),
+        ("TEE", "REDUCING"): ("CENTRE_TO_END", "C", "Table 6.1-8"),
         ("REDUCER", "CONCENTRIC"): ("LENGTH", "H", "Table 6.1-11"),
         ("REDUCER", "ECCENTRIC"): ("LENGTH", "H", "Table 6.1-11"),
     }
@@ -2724,7 +2725,10 @@ def check_fitting_dimensions(refs: dict) -> None:
     seen = set()
     checked = floored = 0
     for d in pack["dimensions"]:
-        key = (d["fitting"], d["qualifier"], d["nps"], d["dimension"])
+        if d.get("fitting") == "TEE" and d.get("qualifier") == "REDUCING":
+            key = (d["fitting"], d["qualifier"], d["nps"], d["branchNps"], d["dimension"])
+        else:
+            key = (d["fitting"], d["qualifier"], d["nps"], d["dimension"])
         if key in seen:
             fail(f"[ref:fitting-dimensions] DUPLICATE dimensional key {key}")
         seen.add(key)
@@ -2765,7 +2769,15 @@ def check_fitting_dimensions(refs: dict) -> None:
         if d.get("fitting") == "TEE":
             if not (isinstance(d.get("branchCentreToEndMm"), (int,float)) and d["branchCentreToEndMm"]>0 and d.get("branchSymbol")=="M"):
                 fail(f"[ref:fitting-dimensions] TEE branch dimension missing or invalid for {key}")
-        elif any(k in d for k in ("branchCentreToEndMm","branchSymbol")):
+            if d.get("qualifier") == "REDUCING":
+                if not (isinstance(d.get("branchNps"), str) and d["branchNps"].strip() and isinstance(d.get("branchDn"), int) and isinstance(d.get("branchOdMm"), (int,float)) and d["branchOdMm"]>0):
+                    fail(f"[ref:fitting-dimensions] REDUCING TEE branch identity missing for {key}")
+                # Branch must be smaller than run (DN)
+                if d["branchDn"] >= d["dn"]:
+                    fail(f"[ref:fitting-dimensions] REDUCING TEE branch not smaller than run for {key}")
+            elif any(k in d for k in ("branchNps","branchDn","branchOdMm")):
+                fail(f"[ref:fitting-dimensions] branch identity fields on straight tee {key}")
+        elif any(k in d for k in ("branchCentreToEndMm","branchSymbol","branchNps","branchDn","branchOdMm")):
             fail(f"[ref:fitting-dimensions] branch fields on non-tee row {key}")
 
         # 2. THE GEOMETRY. Above the floor B16.9 sets at the small end, the

@@ -58,7 +58,7 @@ final class FittingDimensions
      * mm, not a schedule label, corrosion allowance or an inferred measurement.
      * Available cap results include selection inputs and the applicable note.
      */
-    public function lookup(string $fitting, ?string $qualifier, string $nps, ?float $capWallThicknessMm = null): array
+    public function lookup(string $fitting, ?string $qualifier, string $nps, ?float $capWallThicknessMm = null, ?string $branchNps = null): array
     {
         $this->load();
         $scope = $this->sizeScope($nps);
@@ -86,7 +86,7 @@ final class FittingDimensions
         }
         if (($fitting === 'CAP' && $qualifier !== null)
             || ($fitting === 'ELBOW' && ! in_array($qualifier, ['LONG_RADIUS_90', 'LONG_RADIUS_45'], true))
-            || ($fitting === 'TEE' && ! in_array($qualifier, ['STRAIGHT', 'EQUAL'], true))
+            || ($fitting === 'TEE' && ! in_array($qualifier, ['STRAIGHT', 'EQUAL', 'REDUCING'], true))
             || ($fitting === 'REDUCER' && ! in_array($qualifier, ['CONCENTRIC', 'ECCENTRIC'], true))) {
             return $this->unavailable('QUALIFIER_NOT_COVERED');
         }
@@ -94,7 +94,23 @@ final class FittingDimensions
         if ($size === null) {
             return $this->unavailable('REFERENCE_SIZE_NOT_LOADED');
         }
-        $row = $this->index[$this->key($fitting, $qualifier, $size->dn)] ?? null;
+        // Reducing tee requires a second (branch) size.
+        if ($fitting === 'TEE' && $qualifier === 'REDUCING') {
+            if ($branchNps === null || trim($branchNps) === '') {
+                return $this->unavailable('BRANCH_SIZE_REQUIRED');
+            }
+
+            $branchSize = $this->pipe->resolveLabel((string) $this->npsValue($branchNps));
+            if ($branchSize === null) {
+                return $this->unavailable('REFERENCE_SIZE_NOT_LOADED');
+            }
+            if ($branchSize->npsDecimal >= $size->npsDecimal) {
+                return $this->unavailable('BRANCH_NOT_SMALLER_THAN_RUN');
+            }
+            $row = $this->index[$this->keyPair($fitting, $qualifier, $size->dn, $branchSize->dn)] ?? null;
+        } else {
+            $row = $this->index[$this->key($fitting, $qualifier, $size->dn)] ?? null;
+        }
         if ($row === null) {
             return $this->unavailable('REFERENCE_DATA_NOT_LOADED');
         }
@@ -149,6 +165,11 @@ final class FittingDimensions
         return $fitting.'|'.($qualifier ?? '').'|'.$dn;
     }
 
+    private function keyPair(string $fitting, ?string $qualifier, int $runDn, int $branchDn): string
+    {
+        return $fitting.'|'.($qualifier ?? '').'|'.$runDn.'|'.$branchDn;
+    }
+
     private function load(): void
     {
         if ($this->pack !== null) {
@@ -188,6 +209,7 @@ final class FittingDimensions
                 ['CAP', null] => ['LENGTH', 'E', 'Table 6.1-10'],
                 ['TEE', 'STRAIGHT'] => ['CENTRE_TO_END', 'C', 'Table 6.1-7'],
                 ['TEE', 'EQUAL'] => ['CENTRE_TO_END', 'C', 'Table 6.1-7'],
+                ['TEE', 'REDUCING'] => ['CENTRE_TO_END', 'C', 'Table 6.1-8'],
                 ['REDUCER', 'CONCENTRIC'] => ['LENGTH', 'H', 'Table 6.1-11'],
                 ['REDUCER', 'ECCENTRIC'] => ['LENGTH', 'H', 'Table 6.1-11'],
                 default => null,
@@ -208,7 +230,27 @@ final class FittingDimensions
                     || ($row['branchSymbol'] ?? null) !== 'M') {
                     throw new RuntimeException('Incomplete or inconsistent tee branch dimension.');
                 }
-            } elseif (array_key_exists('branchCentreToEndMm', $row) || array_key_exists('branchSymbol', $row)) {
+                if (($row['qualifier'] ?? null) === 'REDUCING') {
+                    if (! is_string($row['branchNps'] ?? null) || ! is_int($row['branchDn'] ?? null) || ! $this->positiveNumber($row['branchOdMm'] ?? null)) {
+                        throw new RuntimeException('Incomplete reducing tee branch identity.');
+                    }
+                    $branchSize = $this->pipe->resolveLabel($row['branchNps']);
+                    if ($branchSize === null || $branchSize->dn !== $row['branchDn'] || abs($branchSize->odMm - $row['branchOdMm']) > 0.25 || $branchSize->dn >= $size->dn) {
+                        throw new RuntimeException('Inconsistent reducing tee branch identity.');
+                    }
+                    if (($row['sourceTable'] ?? null) !== 'Table 6.1-8') {
+                        throw new RuntimeException('Reducing tee must be Table 6.1-8.');
+                    }
+
+                } else {
+                    if (array_key_exists('branchNps', $row) || array_key_exists('branchDn', $row) || array_key_exists('branchOdMm', $row)) {
+                        throw new RuntimeException('Branch identity fields on straight tee.');
+                    }
+                    if (($row['sourceTable'] ?? null) !== 'Table 6.1-7') {
+                        throw new RuntimeException('Straight tee must be Table 6.1-7.');
+                    }
+                }
+            } elseif (array_key_exists('branchCentreToEndMm', $row) || array_key_exists('branchSymbol', $row) || array_key_exists('branchNps', $row) || array_key_exists('branchDn', $row) || array_key_exists('branchOdMm', $row)) {
                 throw new RuntimeException('Branch dimension fields on a non-tee row.');
             }
             if ($row['fitting'] === 'CAP') {
@@ -229,7 +271,11 @@ final class FittingDimensions
                 || array_key_exists('requiresManufacturerAgreement', $row)) {
                 throw new RuntimeException('Cap applicability fields on a non-cap row.');
             }
-            $key = $this->key($row['fitting'], $row['qualifier'], $row['dn']);
+            if (($row['fitting'] ?? null) === 'TEE' && ($row['qualifier'] ?? null) === 'REDUCING') {
+                $key = $this->keyPair($row['fitting'], $row['qualifier'], $row['dn'], $row['branchDn']);
+            } else {
+                $key = $this->key($row['fitting'], $row['qualifier'], $row['dn']);
+            }
             if (isset($index[$key])) {
                 throw new RuntimeException('Duplicate fitting dimension key.');
             }

@@ -94,7 +94,7 @@ final class ButtWeldTeeGeometryProfileTest extends TestCase
         $pack = json_decode(file_get_contents($referenceDirectory.'/fitting-dimensions.ref.json'), true, 512, JSON_THROW_ON_ERROR);
         $dimensions = $this->dimensions();
 
-        $teeRows = array_values(array_filter($pack['dimensions'], static fn (array $r): bool => ($r['fitting'] ?? null) === 'TEE'));
+        $teeRows = array_values(array_filter($pack['dimensions'], static fn (array $r): bool => ($r['fitting'] ?? null) === 'TEE' && ($r['qualifier'] ?? null) === 'STRAIGHT'));
         self::assertCount(33, $teeRows, 'Only the 33 straight-tee NPS rows are present.');
 
         foreach ($teeRows as $row) {
@@ -105,6 +105,62 @@ final class ButtWeldTeeGeometryProfileTest extends TestCase
             self::assertSame('C', $profile['profile_parameters']['dimension_symbol_run']);
             self::assertSame('M', $profile['profile_parameters']['dimension_symbol_branch']);
         }
+    }
+
+    public function test_reducing_tee_uses_table_6_1_8_run_and_branch_values(): void
+    {
+        // 6x4 reducing tee: C=143 run, M=130 branch (Table 6.1-8)
+        $profile = ButtWeldTeeGeometryProfile::resolve('6', $this->dimensions(), '4');
+
+        self::assertSame('RESOLVED', $profile['status']);
+        self::assertSame(ButtWeldTeeGeometryProfile::REDUCING_PROFILE_ID, $profile['profile_id']);
+        self::assertSame('REDUCING', $profile['profile_parameters']['fitting_qualifier']);
+        self::assertSame('Table 6.1-8', $profile['profile_parameters']['source_table']);
+        self::assertSame(143.0, $profile['profile_parameters']['run_centre_to_end_mm']);
+        self::assertSame(130.0, $profile['profile_parameters']['branch_centre_to_end_mm']);
+        self::assertSame('6', $profile['profile_parameters']['run_nps']);
+        self::assertSame('4', $profile['profile_parameters']['branch_nps']);
+        self::assertVector([0, 0, 0], $profile['ports'][0]['point_local_mm']);
+        self::assertVector([286, 0, 0], $profile['ports'][1]['point_local_mm']);
+        self::assertVector([143, 130, 0], $profile['ports'][2]['point_local_mm']);
+    }
+
+    public function test_reducing_tee_equal_branch_delegates_to_straight(): void
+    {
+        // 6x6 should resolve as straight even via reducing path
+        $profile = ButtWeldTeeGeometryProfile::resolve('6', $this->dimensions(), '6');
+        self::assertSame('RESOLVED', $profile['status']);
+        self::assertSame(ButtWeldTeeGeometryProfile::STRAIGHT_PROFILE_ID, $profile['profile_id']);
+        self::assertSame('STRAIGHT', $profile['profile_parameters']['fitting_qualifier']);
+        self::assertSame('Table 6.1-7', $profile['profile_parameters']['source_table']);
+    }
+
+    public function test_every_reducing_tee_pair_row_resolves(): void
+    {
+        $referenceDirectory = dirname(__DIR__, 3).'/standards-packs/reference';
+        $pack = json_decode(file_get_contents($referenceDirectory.'/fitting-dimensions.ref.json'), true, 512, JSON_THROW_ON_ERROR);
+        $dimensions = $this->dimensions();
+
+        $reducingRows = array_values(array_filter($pack['dimensions'], static fn (array $r): bool => ($r['fitting'] ?? null) === 'TEE' && ($r['qualifier'] ?? null) === 'REDUCING'));
+        self::assertCount(213, $reducingRows, '213 reducing tee pair rows (Table 6.1-8).');
+
+        foreach ($reducingRows as $row) {
+            $profile = ButtWeldTeeGeometryProfile::resolve($row['nps'], $dimensions, $row['branchNps']);
+            self::assertSame('RESOLVED', $profile['status'], $row['nps'].'x'.$row['branchNps']);
+            self::assertSame((float) $row['mm'], $profile['profile_parameters']['run_centre_to_end_mm'], $row['nps'].'x'.$row['branchNps']);
+            self::assertSame((float) $row['branchCentreToEndMm'], $profile['profile_parameters']['branch_centre_to_end_mm'], $row['nps'].'x'.$row['branchNps']);
+            self::assertSame('C', $profile['profile_parameters']['dimension_symbol_run']);
+            self::assertSame('M', $profile['profile_parameters']['dimension_symbol_branch']);
+            self::assertSame('Table 6.1-8', $profile['profile_parameters']['source_table']);
+        }
+    }
+
+    public function test_reducing_tee_uncovered_pair_is_unresolved(): void
+    {
+        // 3x3 has no reducing row (only straight); reducing lookup should be REFERENCE_DATA_NOT_LOADED
+        $profile = ButtWeldTeeGeometryProfile::resolve('3', $this->dimensions(), '1/2');
+        self::assertSame('UNRESOLVED', $profile['status']);
+        self::assertSame('REFERENCE_DATA_NOT_LOADED', $profile['reason']);
     }
 
     private function dimensions(): FittingDimensions

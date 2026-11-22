@@ -159,6 +159,17 @@
      },
      "branchSymbol": {
       "type": "string"
+     },
+     "branchNps": {
+      "type": "string"
+     },
+     "branchDn": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "branchOdMm": {
+      "type": "number",
+      "exclusiveMinimum": 0
      }
     },
     "allOf": [
@@ -268,13 +279,69 @@
         "qualifier": {
          "enum": [
           "STRAIGHT",
-          "EQUAL"
+          "EQUAL",
+          "REDUCING"
          ]
         },
         "sourceTable": {
-         "const": "Table 6.1-7"
+         "enum": [
+          "Table 6.1-7",
+          "Table 6.1-8"
+         ]
         }
-       }
+       },
+       "allOf": [
+        {
+         "if": {
+          "properties": {
+           "qualifier": {
+            "const": "REDUCING"
+           }
+          },
+          "required": [
+           "qualifier"
+          ]
+         },
+         "then": {
+          "required": [
+           "branchNps",
+           "branchDn",
+           "branchOdMm"
+          ],
+          "properties": {
+           "sourceTable": {
+            "const": "Table 6.1-8"
+           }
+          }
+         },
+         "else": {
+          "properties": {
+           "sourceTable": {
+            "const": "Table 6.1-7"
+           }
+          },
+          "not": {
+           "anyOf": [
+            {
+             "required": [
+              "branchNps"
+             ]
+            },
+            {
+             "required": [
+              "branchDn"
+             ]
+            },
+            {
+             "required": [
+              "branchOdMm"
+             ]
+            }
+           ]
+          }
+         }
+        }
+       ]
       },
       "else": {
        "not": {

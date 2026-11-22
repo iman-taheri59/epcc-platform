@@ -41,7 +41,7 @@
     @endif
     @if($component->template_code === 'TEE' && isset($profileParameters['run_centre_to_end_mm']))
       <div style="margin-bottom:4px;color:var(--muted);font-size:10px;">
-        <bdi>B16.9-2018 · {{ $profileParameters['source_table'] ?? 'Table 6.1-7' }} · C (run) = {{ $formatMm($profileParameters['run_centre_to_end_mm']) }} mm · M (branch) = {{ $formatMm($profileParameters['branch_centre_to_end_mm']) }} mm</bdi>
+        <bdi>B16.9-2018 · {{ $profileParameters['source_table'] ?? 'Table 6.1-7' }}@if(($profileParameters['fitting_qualifier'] ?? '') === 'REDUCING' && isset($profileParameters['run_nps']) && isset($profileParameters['branch_nps'])) · {{ $profileParameters['run_nps'] }}×{{ $profileParameters['branch_nps'] }} @endif · C (run) = {{ $formatMm($profileParameters['run_centre_to_end_mm']) }} mm · M (branch) = {{ $formatMm($profileParameters['branch_centre_to_end_mm']) }} mm</bdi>
       </div>
     @endif
     @if($component->template_code === 'REDUCER' && isset($profileParameters['end_to_end_h_mm']))

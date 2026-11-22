@@ -499,10 +499,7 @@ final class ComponentPoseService
                 is_string($capThicknessSource) ? $capThicknessSource : null,
                 $this->fittingDimensions,
             ),
-            'TEE' => ButtWeldTeeGeometryProfile::resolve(
-                $component->nominal_size,
-                $this->fittingDimensions,
-            ),
+            'TEE' => $this->resolveTeeGeometryProfile($component),
             'REDUCER' => $this->resolveReducerGeometryProfile($component),
             default => throw new InvalidArgumentException('No sourced component geometry profile is defined.'),
         };
@@ -537,6 +534,29 @@ final class ComponentPoseService
             $component->fitting_qualifier,
             $component->nominal_size,
             $this->fittingDimensions,
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveTeeGeometryProfile(Component $component): array
+    {
+        $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
+        $runPort = $ports->first(fn ($p): bool => (string) $p->role === 'RUN');
+        $branchPort = $ports->first(fn ($p): bool => (string) $p->role === 'BRANCH');
+        $runNps = $runPort?->nominal_size ?? $component->nominal_size;
+        $branchNps = $branchPort?->nominal_size ?? $runNps;
+
+        // If branch equals run, treat as straight (equal) - branchNps null triggers straight lookup.
+        if ($branchNps !== null && $runNps !== null && $branchNps === $runNps) {
+            $branchNps = null;
+        }
+
+        // If qualifier explicitly says EQUAL/STRAIGHT but sizes differ, respect sizes (sizes are truth).
+        // The geometry profile will resolve accordingly.
+        return ButtWeldTeeGeometryProfile::resolve(
+            $runNps,
+            $this->fittingDimensions,
+            $branchNps,
         );
     }
 

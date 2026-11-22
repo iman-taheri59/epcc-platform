@@ -8,15 +8,14 @@ use App\Support\Reference\FittingDimensions;
 use InvalidArgumentException;
 
 /**
- * Source-backed local port geometry for ASME B16.9 straight (equal) tees.
+ * Source-backed local port geometry for ASME B16.9 tees.
+ *
+ * Straight (equal) tees use Table 6.1-7 with a single NPS (C and M from the
+ * same run size, equal for most sizes). Reducing outlet tees use Table 6.1-8
+ * with a run/outlet pair: C from the run, M from the outlet (pair row).
  *
  * The local origin is the centre of run port 1. Local +X points along the run
- * toward port 2; local +Y points toward the branch port. The B16.9
- * centre-to-end values are read from Table 6.1-7: C is the run centre-to-end
- * and M is the branch centre-to-end. For the current straight-tee slice the
- * run and branch NPS are the same (EQUAL), so a single NPS selects the row.
- * Reducing outlet tees (Table 6.1-8) are not covered — they require a second
- * nominal size and a different row.
+ * toward port 2; local +Y points toward the branch port.
  *
  * Ports: seq1 RUN at [0,0,0] outward -X, seq2 RUN at [2*C,0,0] outward +X,
  * seq3 BRANCH at [C,M,0] outward +Y. The anchor is port 1. Roll therefore
@@ -24,26 +23,49 @@ use InvalidArgumentException;
  */
 final class ButtWeldTeeGeometryProfile
 {
-    public const PROFILE_ID = 'ASME_B16_9_BW_TEE_STRAIGHT_THREE_PORTS_V1';
+    public const STRAIGHT_PROFILE_ID = 'ASME_B16_9_BW_TEE_STRAIGHT_THREE_PORTS_V1';
+    public const REDUCING_PROFILE_ID = 'ASME_B16_9_BW_TEE_REDUCING_THREE_PORTS_V1';
+
+    // Back-compat: original constant name points to straight.
+    public const PROFILE_ID = self::STRAIGHT_PROFILE_ID;
 
     public const PROFILE_REVISION = '1';
 
-    public const SUPPORTED_QUALIFIER = 'STRAIGHT';
+    public const SUPPORTED_QUALIFIER_STRAIGHT = 'STRAIGHT';
+    public const SUPPORTED_QUALIFIER_REDUCING = 'REDUCING';
+    public const SUPPORTED_QUALIFIER = self::SUPPORTED_QUALIFIER_STRAIGHT;
 
     /**
-     * Resolve one straight tee instance from the pinned B16.9 dimension reference.
-     * Missing or unsupported inputs remain explicitly unresolved.
+     * Resolve one tee instance from the pinned B16.9 dimension reference.
+     * For straight (equal) tees, pass only $runNps. For reducing, pass both
+     * run and branch (outlet) NPS. When branch is null or equal to run, the
+     * straight Table 6.1-7 row is used; otherwise the reducing Table 6.1-8
+     * pair row is used. Missing or unsupported inputs remain explicitly
+     * unresolved.
      *
      * @return array<string, mixed>
      */
     public static function resolve(
-        ?string $nps,
+        ?string $runNps,
         FittingDimensions $dimensions,
+        ?string $branchNps = null,
     ): array {
-        $nps = $nps === null || trim($nps) === '' ? null : trim($nps);
+        $runNps = $runNps === null || trim($runNps) === '' ? null : trim($runNps);
+        $branchNps = $branchNps === null || trim($branchNps) === '' ? null : trim($branchNps);
+
+        // If branch equals run, treat as straight (equal).
+        $isReducing = $branchNps !== null && $runNps !== null && trim($branchNps) !== '' && $branchNps !== $runNps;
+        // Also handle case where branch is provided as same as run explicitly.
+        if ($branchNps !== null && $runNps !== null && $branchNps === $runNps) {
+            $branchNps = null;
+            $isReducing = false;
+        }
+
+        $profileId = $isReducing ? self::REDUCING_PROFILE_ID : self::STRAIGHT_PROFILE_ID;
+        $qualifier = $isReducing ? self::SUPPORTED_QUALIFIER_REDUCING : self::SUPPORTED_QUALIFIER_STRAIGHT;
 
         $profile = [
-            'profile_id' => self::PROFILE_ID,
+            'profile_id' => $profileId,
             'profile_revision' => self::PROFILE_REVISION,
             'coordinate_unit' => 'MM',
             'anchor_local_mm' => [0.0, 0.0, 0.0],
@@ -51,8 +73,10 @@ final class ButtWeldTeeGeometryProfile
             'clocking_datum_local' => [0.0, 1.0, 0.0],
             'roll_affects_port_geometry' => true,
             'profile_parameters' => [
-                'geometry_contract' => 'B16_9_BW_TEE_STRAIGHT_RUN_AND_BRANCH_CENTRE_TO_END_V1',
-                'fitting_qualifier' => self::SUPPORTED_QUALIFIER,
+                'geometry_contract' => $isReducing
+                    ? 'B16_9_BW_TEE_REDUCING_RUN_AND_BRANCH_CENTRE_TO_END_V1'
+                    : 'B16_9_BW_TEE_STRAIGHT_RUN_AND_BRANCH_CENTRE_TO_END_V1',
+                'fitting_qualifier' => $qualifier,
                 'anchor_port_seq' => 1,
                 'run_port_sequences' => [1, 2],
                 'branch_port_seq' => 3,
@@ -61,12 +85,21 @@ final class ButtWeldTeeGeometryProfile
             ],
         ];
 
-        if ($nps === null) {
+        if ($runNps === null) {
             return self::unresolved($profile, 'MISSING_NPS');
         }
 
-        // Straight tee is EQUAL — use STRAIGHT row. Reducing outlet tees need a second size.
-        $lookup = $dimensions->lookup('TEE', 'STRAIGHT', $nps);
+        if ($isReducing) {
+            // Reducing outlet tee: need pair lookup.
+            if ($branchNps === null) {
+                return self::unresolved($profile, 'MISSING_BRANCH_NPS');
+            }
+            $lookup = $dimensions->lookup('TEE', 'REDUCING', $runNps, null, $branchNps);
+        } else {
+            // Straight/equal tee: single NPS
+            $lookup = $dimensions->lookup('TEE', 'STRAIGHT', $runNps);
+        }
+
         if (($lookup['status'] ?? null) !== 'AVAILABLE' || ! is_array($lookup['row'] ?? null)) {
             return self::unresolved($profile, (string) ($lookup['reason'] ?? 'REFERENCE_DATA_NOT_LOADED'));
         }
@@ -81,11 +114,12 @@ final class ButtWeldTeeGeometryProfile
         if ((! is_int($mMm) && ! is_float($mMm)) || ! is_finite((float) $mMm) || (float) $mMm <= 0.0) {
             throw new InvalidArgumentException('The B16.9 tee branch centre-to-end reference value must be finite and positive.');
         }
+        $expectedTable = $isReducing ? 'Table 6.1-8' : 'Table 6.1-7';
         if (($row['dimension'] ?? null) !== 'CENTRE_TO_END'
             || ($row['symbol'] ?? null) !== 'C'
             || ($row['branchSymbol'] ?? null) !== 'M'
-            || ($row['sourceTable'] ?? null) !== 'Table 6.1-7') {
-            throw new InvalidArgumentException('The B16.9 tee geometry profile requires Table 6.1-7 C/M row.');
+            || ($row['sourceTable'] ?? null) !== $expectedTable) {
+            throw new InvalidArgumentException('The B16.9 tee geometry profile requires '. $expectedTable .' C/M row.');
         }
 
         $c = (float) $cMm;
@@ -93,6 +127,8 @@ final class ButtWeldTeeGeometryProfile
 
         $profile['profile_parameters'] += [
             'nps' => $row['nps'],
+            'run_nps' => $row['nps'],
+            'branch_nps' => $isReducing ? ($row['branchNps'] ?? $branchNps) : $row['nps'],
             'run_centre_to_end_mm' => $c,
             'branch_centre_to_end_mm' => $m,
             'dimension' => $row['dimension'],
