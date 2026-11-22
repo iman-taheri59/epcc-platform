@@ -35,7 +35,7 @@
         </div>
       @elseif(isset($profileParameters['center_to_end_mm']))
         <div style="margin-bottom:4px;color:var(--muted);font-size:10px;">
-          <bdi>{{ $profileParameters['standard_code'] ?? 'B16.9' }}-{{ $profileParameters['standard_edition_year'] ?? '2018' }} · {{ $profileParameters['source_table'] ?? 'Table 6.1-1' }} · {{ $profileParameters['dimension_symbol'] ?? '—' }} = {{ $formatMm($profileParameters['center_to_end_mm']) }} mm</bdi>
+          <bdi>{{ $profileParameters['standard_code'] ?? 'B16.9' }}-{{ $profileParameters['standard_edition_year'] ?? '2018' }} · {{ $profileParameters['source_table'] ?? 'Table 6.1-1' }}@if(($profileParameters['fitting_qualifier'] ?? '') === 'REDUCING' && isset($profileParameters['large_nps']) && isset($profileParameters['small_nps'])) · {{ $profileParameters['large_nps'] }}×{{ $profileParameters['small_nps'] }} @endif · {{ $profileParameters['dimension_symbol'] ?? '—' }} = {{ $formatMm($profileParameters['center_to_end_mm']) }} mm</bdi>
         </div>
       @elseif(isset($profileParameters['center_to_center_O_mm']))
         <div style="margin-bottom:4px;color:var(--muted);font-size:10px;">

@@ -541,6 +541,21 @@ final class ComponentPoseService
             );
         }
 
+        if ($qualifier === 'REDUCING') {
+            $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
+            $largePort = $ports->first(fn ($p): bool => (int) $p->seq === 1);
+            $smallPort = $ports->first(fn ($p): bool => (int) $p->seq === 2);
+            $largeNps = $largePort?->nominal_size ?? $component->nominal_size;
+            $smallNps = $smallPort?->nominal_size;
+
+            return ButtWeldElbowGeometryProfile::resolve(
+                $component->fitting_qualifier,
+                $largeNps,
+                $this->fittingDimensions,
+                $smallNps,
+            );
+        }
+
         return ButtWeldElbowGeometryProfile::resolve(
             $component->fitting_qualifier,
             $component->nominal_size,

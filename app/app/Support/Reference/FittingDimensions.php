@@ -92,7 +92,7 @@ final class FittingDimensions
             return $this->unavailable('RADIUS_UNSPECIFIED');
         }
         if (($fitting === 'CAP' && $qualifier !== null)
-            || ($fitting === 'ELBOW' && ! in_array($qualifier, ['LONG_RADIUS_90', 'LONG_RADIUS_45', 'SHORT_RADIUS_90', 'LONG_RADIUS_180', 'SHORT_RADIUS_180', 'THREE_D_90', 'THREE_D_45'], true))
+            || ($fitting === 'ELBOW' && ! in_array($qualifier, ['LONG_RADIUS_90', 'LONG_RADIUS_45', 'SHORT_RADIUS_90', 'LONG_RADIUS_180', 'SHORT_RADIUS_180', 'THREE_D_90', 'THREE_D_45', 'REDUCING'], true))
             || ($fitting === 'TEE' && ! in_array($qualifier, ['STRAIGHT', 'EQUAL', 'REDUCING'], true))
             || ($fitting === 'REDUCER' && ! in_array($qualifier, ['CONCENTRIC', 'ECCENTRIC'], true))
             || ($fitting === 'STUB_END' && ! in_array($qualifier, ['LONG_PATTERN', 'SHORT_PATTERN'], true))) {
@@ -102,8 +102,8 @@ final class FittingDimensions
         if ($size === null) {
             return $this->unavailable('REFERENCE_SIZE_NOT_LOADED');
         }
-        // Reducing tee requires a second (branch) size.
-        if ($fitting === 'TEE' && $qualifier === 'REDUCING') {
+        // Reducing tee/elbow requires a second (branch/small) size.
+        if (($fitting === 'TEE' || $fitting === 'ELBOW') && $qualifier === 'REDUCING') {
             if ($branchNps === null || trim($branchNps) === '') {
                 return $this->unavailable('BRANCH_SIZE_REQUIRED');
             }
@@ -219,6 +219,7 @@ final class FittingDimensions
                 ['ELBOW', 'SHORT_RADIUS_180'] => ['CENTRE_TO_CENTRE', 'O', 'Table 6.1-5'],
                 ['ELBOW', 'THREE_D_90'] => ['CENTRE_TO_END', 'A', 'Table 6.1-6'],
                 ['ELBOW', 'THREE_D_45'] => ['CENTRE_TO_END', 'B', 'Table 6.1-6'],
+                ['ELBOW', 'REDUCING'] => ['CENTRE_TO_END', 'A', 'Table 6.1-2'],
                 ['CAP', null] => ['LENGTH', 'E', 'Table 6.1-10'],
                 ['TEE', 'STRAIGHT'] => ['CENTRE_TO_END', 'C', 'Table 6.1-7'],
                 ['TEE', 'EQUAL'] => ['CENTRE_TO_END', 'C', 'Table 6.1-7'],
@@ -265,8 +266,22 @@ final class FittingDimensions
                         throw new RuntimeException('Straight tee must be Table 6.1-7.');
                     }
                 }
+            } elseif (($row['fitting'] ?? null) === 'ELBOW' && ($row['qualifier'] ?? null) === 'REDUCING') {
+                if (! is_string($row['branchNps'] ?? null) || ! is_int($row['branchDn'] ?? null) || ! $this->positiveNumber($row['branchOdMm'] ?? null)) {
+                    throw new RuntimeException('Incomplete reducing elbow branch identity.');
+                }
+                $branchSize = $this->pipe->resolveLabel($row['branchNps']);
+                if ($branchSize === null || $branchSize->dn !== $row['branchDn'] || abs($branchSize->odMm - $row['branchOdMm']) > 0.25 || $branchSize->dn >= $size->dn) {
+                    throw new RuntimeException('Inconsistent reducing elbow branch identity.');
+                }
+                if (($row['sourceTable'] ?? null) !== 'Table 6.1-2') {
+                    throw new RuntimeException('Reducing elbow must be Table 6.1-2.');
+                }
+                if (array_key_exists('branchCentreToEndMm', $row) || array_key_exists('branchSymbol', $row)) {
+                    throw new RuntimeException('Branch centre fields on elbow.');
+                }
             } elseif (array_key_exists('branchCentreToEndMm', $row) || array_key_exists('branchSymbol', $row) || array_key_exists('branchNps', $row) || array_key_exists('branchDn', $row) || array_key_exists('branchOdMm', $row)) {
-                throw new RuntimeException('Branch dimension fields on a non-tee row.');
+                throw new RuntimeException('Branch dimension fields on a non-tee/non-elbow-reducing row.');
             }
             if ($row['fitting'] === 'CAP') {
                 if ($size->npsDecimal <= 24) {
@@ -319,7 +334,7 @@ final class FittingDimensions
             } elseif (array_key_exists('barrelOdMaxMm', $row) || array_key_exists('barrelOdMinMm', $row) || array_key_exists('filletRmm', $row) || array_key_exists('lapDiaGmm', $row)) {
                 throw new RuntimeException('Stub fields on non-STUB_END row.');
             }
-            if (($row['fitting'] ?? null) === 'TEE' && ($row['qualifier'] ?? null) === 'REDUCING') {
+            if ((($row['fitting'] ?? null) === 'TEE' || ($row['fitting'] ?? null) === 'ELBOW') && ($row['qualifier'] ?? null) === 'REDUCING') {
                 $key = $this->keyPair($row['fitting'], $row['qualifier'], $row['dn'], $row['branchDn']);
             } else {
                 $key = $this->key($row['fitting'], $row['qualifier'], $row['dn']);

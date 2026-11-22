@@ -8,7 +8,11 @@ use App\Support\Reference\FittingDimensions;
 use InvalidArgumentException;
 
 /**
- * Source-backed local port geometry for the two covered ASME B16.9 BW LR elbows.
+ * Source-backed local port geometry for ASME B16.9 BW elbows.
+ *
+ * Covers LR/SR/3D and reducing elbows (Table 6.1-1/4/6 and 6.1-2). Reducing
+ * elbows are long-radius 90° with two different end sizes (large × small);
+ * geometry uses the tabulated centre-to-end A for the large end.
  *
  * The local origin is port 1's centre. Local +X points from port 1 into the
  * fitting toward the intersection of the extended port centre-lines; local +Y
@@ -22,7 +26,7 @@ final class ButtWeldElbowGeometryProfile
 
     public const PROFILE_REVISION = '1';
 
-    public const SUPPORTED_QUALIFIERS = ['90LR', '45LR', '90SR', '90_3D', '45_3D'];
+    public const SUPPORTED_QUALIFIERS = ['90LR', '45LR', '90SR', '90_3D', '45_3D', 'REDUCING'];
 
     /**
      * Resolve one BW elbow instance from the pinned B16.9 dimension reference.
@@ -36,13 +40,15 @@ final class ButtWeldElbowGeometryProfile
         ?string $qualifier,
         ?string $nps,
         FittingDimensions $dimensions,
+        ?string $branchNps = null,
     ): array {
         $qualifier = $qualifier === null || trim($qualifier) === ''
             ? null
             : strtoupper(trim($qualifier));
         $nps = $nps === null || trim($nps) === '' ? null : trim($nps);
+        $branchNps = $branchNps === null || trim($branchNps) === '' ? null : trim($branchNps);
         $angle = match ($qualifier) {
-            '90LR', '90SR', '90_3D' => 90.0,
+            '90LR', '90SR', '90_3D', 'REDUCING' => 90.0,
             '45LR', '45_3D' => 45.0,
             default => null,
         };
@@ -77,7 +83,14 @@ final class ButtWeldElbowGeometryProfile
             return self::unresolved($profile, 'MISSING_NPS');
         }
 
-        $lookup = $dimensions->lookup('ELBOW', $qualifier, $nps);
+        if ($qualifier === 'REDUCING') {
+            if ($branchNps === null) {
+                return self::unresolved($profile, 'MISSING_BRANCH_NPS');
+            }
+            $lookup = $dimensions->lookup('ELBOW', $qualifier, $nps, null, $branchNps);
+        } else {
+            $lookup = $dimensions->lookup('ELBOW', $qualifier, $nps);
+        }
         if (($lookup['status'] ?? null) !== 'AVAILABLE' || ! is_array($lookup['row'] ?? null)) {
             return self::unresolved($profile, (string) ($lookup['reason'] ?? 'REFERENCE_DATA_NOT_LOADED'));
         }
@@ -89,11 +102,14 @@ final class ButtWeldElbowGeometryProfile
             || (float) $centerToEndMm <= 0.0) {
             throw new InvalidArgumentException('The B16.9 elbow centre-to-end reference value must be finite and positive.');
         }
-        $allowedTables = ['Table 6.1-1', 'Table 6.1-4', 'Table 6.1-6'];
+        $allowedTables = ['Table 6.1-1', 'Table 6.1-2', 'Table 6.1-4', 'Table 6.1-6'];
+        $expectedSymbol = $qualifier === 'REDUCING' ? 'A' : null;
+        $expectedTable = $qualifier === 'REDUCING' ? 'Table 6.1-2' : null;
         if (($row['dimension'] ?? null) !== 'CENTRE_TO_END'
             || ! in_array($row['symbol'] ?? null, ['A', 'B'], true)
-            || ! in_array($row['sourceTable'] ?? null, $allowedTables, true)) {
-            throw new InvalidArgumentException('The B16.9 elbow geometry profile requires Table 6.1-1/4/6 centre-to-end row A or B.');
+            || ! in_array($row['sourceTable'] ?? null, $allowedTables, true)
+            || ($qualifier === 'REDUCING' && (($row['symbol'] ?? null) !== 'A' || ($row['sourceTable'] ?? null) !== 'Table 6.1-2'))) {
+            throw new InvalidArgumentException('The B16.9 elbow geometry profile requires Table 6.1-1/2/4/6 centre-to-end row A or B.');
         }
 
         $distance = (float) $centerToEndMm;
@@ -111,6 +127,14 @@ final class ButtWeldElbowGeometryProfile
             'standard_edition_year' => $lookup['source']['standard']['editionYear'] ?? null,
             'reference_row' => $row,
         ];
+        if ($qualifier === 'REDUCING') {
+            $profile['profile_parameters'] += [
+                'branch_nps' => $row['branchNps'] ?? $branchNps,
+                'branch_dn' => $row['branchDn'] ?? null,
+                'large_nps' => $row['nps'],
+                'small_nps' => $row['branchNps'] ?? $branchNps,
+            ];
+        }
 
         return $profile + [
             'status' => 'RESOLVED',

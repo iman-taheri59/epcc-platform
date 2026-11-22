@@ -166,15 +166,14 @@ final class ComponentService
 
         $rule = (string) ($template['sizeRule'] ?? 'SAME_AS_FIRST');
         $base = $component->nominal_size;
+        $isReducingElbow = $component->template_code === 'ELBOW' && $component->fitting_qualifier === 'REDUCING';
 
         foreach ((array) $template['ports'] as $portDef) {
             $seq = (int) $portDef['seq'];
 
-            $nps = match ($rule) {
-                // One size for the whole item. An override on port 2 of a
-                // valve is a user error, not a 6x4 valve, so it is ignored
-                // rather than honoured.
-                'SAME_AS_FIRST' => $base,
+            $nps = match (true) {
+                $isReducingElbow => $overrides[$seq] ?? $base,
+                $rule === 'SAME_AS_FIRST' => $base,
                 default => $overrides[$seq] ?? $base,
             };
 
@@ -241,6 +240,19 @@ final class ComponentService
                     'port_sizes' => __('epcc.component.reducer_not_reducing', [
                         'large' => $this->trimNumber($large),
                         'small' => $this->trimNumber($small),
+                    ]),
+                ]);
+            }
+        }
+
+        if ($component->template_code === 'ELBOW' && $component->fitting_qualifier === 'REDUCING') {
+            $seq1 = $component->ports->first(fn (Port $p): bool => (int) $p->seq === 1)?->nominal_size_decimal;
+            $seq2 = $component->ports->first(fn (Port $p): bool => (int) $p->seq === 2)?->nominal_size_decimal;
+            if ($seq1 !== null && $seq2 !== null && $seq1 <= $seq2) {
+                throw ValidationException::withMessages([
+                    'port_sizes' => __('epcc.component.reducer_not_reducing', [
+                        'large' => $this->trimNumber($seq1),
+                        'small' => $this->trimNumber($seq2),
                     ]),
                 ]);
             }
