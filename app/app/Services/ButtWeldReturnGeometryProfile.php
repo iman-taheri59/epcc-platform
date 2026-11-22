@@ -117,6 +117,7 @@ final class ButtWeldReturnGeometryProfile
             'back_to_face_K_mm' => $k,
             'dimension' => $row['dimension'],
             'dimension_symbol' => $row['symbol'],
+            'back_dimension_symbol' => 'K',
             'source_table' => $row['sourceTable'],
             'standard_code' => $lookup['source']['standard']['code'] ?? 'B16.9',
             'standard_edition_year' => $lookup['source']['standard']['editionYear'] ?? null,
