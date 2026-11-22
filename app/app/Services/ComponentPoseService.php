@@ -473,6 +473,7 @@ final class ComponentPoseService
             'CAP',
             'TEE',
             'REDUCER',
+            'STUB_END',
         ], true);
     }
 
@@ -499,11 +500,9 @@ final class ComponentPoseService
                 is_string($capThicknessSource) ? $capThicknessSource : null,
                 $this->fittingDimensions,
             ),
-            'TEE' => ButtWeldTeeGeometryProfile::resolve(
-                $component->nominal_size,
-                $this->fittingDimensions,
-            ),
+            'TEE' => $this->resolveTeeGeometryProfile($component),
             'REDUCER' => $this->resolveReducerGeometryProfile($component),
+            'STUB_END' => $this->resolveStubEndGeometryProfile($component),
             default => throw new InvalidArgumentException('No sourced component geometry profile is defined.'),
         };
     }
@@ -533,10 +532,42 @@ final class ComponentPoseService
             throw new InvalidArgumentException('The selected elbow geometry standard is not supported.');
         }
 
+        $qualifier = strtoupper(trim((string) $component->fitting_qualifier));
+        if (in_array($qualifier, ['180LR', '180SR'], true)) {
+            return ButtWeldReturnGeometryProfile::resolve(
+                $component->fitting_qualifier,
+                $component->nominal_size,
+                $this->fittingDimensions,
+            );
+        }
+
         return ButtWeldElbowGeometryProfile::resolve(
             $component->fitting_qualifier,
             $component->nominal_size,
             $this->fittingDimensions,
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveTeeGeometryProfile(Component $component): array
+    {
+        $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
+        $runPort = $ports->first(fn ($p): bool => (string) $p->role === 'RUN');
+        $branchPort = $ports->first(fn ($p): bool => (string) $p->role === 'BRANCH');
+        $runNps = $runPort?->nominal_size ?? $component->nominal_size;
+        $branchNps = $branchPort?->nominal_size ?? $runNps;
+
+        // If branch equals run, treat as straight (equal) - branchNps null triggers straight lookup.
+        if ($branchNps !== null && $runNps !== null && $branchNps === $runNps) {
+            $branchNps = null;
+        }
+
+        // If qualifier explicitly says EQUAL/STRAIGHT but sizes differ, respect sizes (sizes are truth).
+        // The geometry profile will resolve accordingly.
+        return ButtWeldTeeGeometryProfile::resolve(
+            $runNps,
+            $this->fittingDimensions,
+            $branchNps,
         );
     }
 
@@ -562,6 +593,22 @@ final class ComponentPoseService
             $qualifier,
             $this->fittingDimensions,
             $this->pipeReference,
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveStubEndGeometryProfile(Component $component): array
+    {
+        $qualifier = $component->fitting_qualifier;
+        if ($qualifier === null || trim((string) $qualifier) === '') {
+            // Require explicit pattern; stub ends are ordered as long or short (B16.9 Note b).
+            $qualifier = null;
+        }
+
+        return LapJointStubEndGeometryProfile::resolve(
+            $qualifier,
+            $component->nominal_size,
+            $this->fittingDimensions,
         );
     }
 
@@ -601,6 +648,13 @@ final class ComponentPoseService
                 ['seq' => 1, 'role' => 'LARGE'],
                 ['seq' => 2, 'role' => 'SMALL'],
             ] && $ports->every(fn ($port): bool => strtoupper((string) $port->end_type) === 'BW');
+        }
+
+        if ($component->template_code === 'STUB_END') {
+            return $actual === [
+                ['seq' => 1, 'role' => 'RUN'],
+                ['seq' => 2, 'role' => 'RUN'],
+            ];
         }
 
         if ($actual !== [

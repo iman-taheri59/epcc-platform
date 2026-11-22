@@ -12,6 +12,10 @@ use App\Models\Port;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\LineReleaseState;
+use App\Services\ButtWeldElbowGeometryProfile;
+use App\Services\ButtWeldReturnGeometryProfile;
+use App\Services\ForgedFittingElbowGeometryProfile;
+use App\Services\LapJointStubEndGeometryProfile;
 use App\Support\Reference\PipeReference;
 use App\Support\Reference\PipeSize;
 use Illuminate\Support\Collection;
@@ -530,10 +534,10 @@ final class ComponentService
                 : strtoupper(trim((string) $legacyEndType)));
 
         if ($templateCode === 'TEE') {
-            // TEE qualifier is derived (EQUAL vs REDUCING) from port sizes; the straight-tee
-            // geometry contract is B16.9 Table 6.1-7 and is valid for equal tees without an
-            // explicit qualifier. Allow an explicit EQUAL/STRAIGHT for straight tees and
-            // derive otherwise.
+            // TEE qualifier is DERIVED from port sizes (ADR-009 §6): EQUAL vs REDUCING
+            // is not a user choice, it is the consequence of branch <= run.
+            // Allow explicit EQUAL/STRAIGHT/REDUCING for API compat, but also derive
+            // from port_sizes when no explicit qualifier is given.
             if ($standard !== null && $standard !== 'B16.9') {
                 throw ValidationException::withMessages([
                     'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
@@ -549,13 +553,40 @@ final class ComponentService
                     'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
                 ]);
             }
-            $teeQualifier = $qualifier === 'REDUCING' ? 'REDUCING' : null;
-            if ($qualifier === 'STRAIGHT') {
-                $teeQualifier = 'EQUAL';
+
+            // Derive from port sizes when possible — sizes are truth.
+            $derivedQualifier = null;
+            $portSizes = $attributes['port_sizes'] ?? null;
+            if (is_array($portSizes) && isset($portSizes[3])) {
+                $baseSize = $attributes['nominal_size'] ?? null;
+                // Resolve via PipeReference to compare decimals, fallback to string compare.
+                $base = $baseSize !== null ? $this->reference->resolveLabel((string) $baseSize) : null;
+                $branch = $this->reference->resolveLabel((string) $portSizes[3]);
+                if ($base !== null && $branch !== null) {
+                    if (abs($branch->npsDecimal - $base->npsDecimal) < 1e-9) {
+                        $derivedQualifier = 'EQUAL';
+                    } elseif ($branch->npsDecimal < $base->npsDecimal) {
+                        $derivedQualifier = 'REDUCING';
+                    }
+                } elseif ((string) $portSizes[3] !== (string) ($baseSize ?? '')) {
+                    $derivedQualifier = 'REDUCING';
+                } else {
+                    $derivedQualifier = 'EQUAL';
+                }
+            } elseif ($qualifier === 'REDUCING') {
+                $derivedQualifier = 'REDUCING';
+            } elseif ($qualifier === 'STRAIGHT') {
+                $derivedQualifier = 'EQUAL';
+            } elseif ($qualifier === 'EQUAL') {
+                $derivedQualifier = 'EQUAL';
             }
 
+            $teeQualifier = $derivedQualifier;
+            // If no port size and no explicit qualifier, leave null (treated as EQUAL for B16.9 geometry)
+            // but store as EQUAL for clarity when B16.9 is implied.
+
             return [
-                'standard' => $standard ?? ($teeQualifier === null || $teeQualifier === 'EQUAL' ? 'B16.9' : null),
+                'standard' => $standard ?? ($teeQualifier === null || $teeQualifier === 'EQUAL' ? 'B16.9' : 'B16.9'),
                 'qualifier' => $teeQualifier,
                 'classDesignation' => null,
                 'endType' => null,
@@ -577,6 +608,37 @@ final class ComponentService
                 $qualifier = 'CONCENTRIC';
             }
             if (! in_array($qualifier, ['CONCENTRIC', 'ECCENTRIC'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_required'),
+                ]);
+            }
+
+            return ['standard' => 'B16.9', 'qualifier' => $qualifier, 'classDesignation' => null, 'endType' => null];
+        }
+
+        if ($templateCode === 'STUB_END') {
+            if ($standard !== null && $standard !== 'B16.9') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null || $endType !== null) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.fitting_qualifier_not_applicable'),
+                ]);
+            }
+            if ($qualifier === '') {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_required'),
+                ]);
+            }
+            // Normalize LONG/SHORT aliases
+            if ($qualifier === 'LONG') {
+                $qualifier = 'LONG_PATTERN';
+            } elseif ($qualifier === 'SHORT') {
+                $qualifier = 'SHORT_PATTERN';
+            }
+            if (! in_array($qualifier, LapJointStubEndGeometryProfile::SUPPORTED_QUALIFIERS, true)) {
                 throw ValidationException::withMessages([
                     'fitting_qualifier' => __('epcc.component.elbow_qualifier_required'),
                 ]);
@@ -647,7 +709,11 @@ final class ComponentService
         }
 
         if ($standard === 'B16.9') {
-            if (! in_array($qualifier, ButtWeldElbowGeometryProfile::SUPPORTED_QUALIFIERS, true)) {
+            $allowedElbowQualifiers = array_merge(
+                ButtWeldElbowGeometryProfile::SUPPORTED_QUALIFIERS,
+                ButtWeldReturnGeometryProfile::SUPPORTED_QUALIFIERS,
+            );
+            if (! in_array($qualifier, $allowedElbowQualifiers, true)) {
                 throw ValidationException::withMessages([
                     'fitting_qualifier' => __('epcc.component.elbow_qualifier_required'),
                 ]);
@@ -664,7 +730,11 @@ final class ComponentService
         // A legacy 90LR/45LR value already names the B16.9 geometry path.
         // This preserves existing callers while new UI submissions also store
         // the standard explicitly.
-        if (in_array($qualifier, ButtWeldElbowGeometryProfile::SUPPORTED_QUALIFIERS, true)) {
+        $legacyAllowed = array_merge(
+            ButtWeldElbowGeometryProfile::SUPPORTED_QUALIFIERS,
+            ButtWeldReturnGeometryProfile::SUPPORTED_QUALIFIERS,
+        );
+        if (in_array($qualifier, $legacyAllowed, true)) {
             if ($firstPortEnd !== 'BW') {
                 throw ValidationException::withMessages([
                     'fitting_qualifier' => __('epcc.component.elbow_qualifier_requires_bw'),

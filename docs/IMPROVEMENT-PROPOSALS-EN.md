@@ -15,12 +15,7 @@ Statuses: `OPEN` (awaiting decision) · `ACCEPTED` (decided, not yet built) ·
 operational workflow may remain open) · `BUILT` (all stated acceptance met) ·
 `REJECTED` (considered and refused — kept so it is not raised again).
 
-Last updated: **2026-10-26** (P-21/P-22 OLET-path reconciliation; targeted
-OLET/joint regressions passed 84 tests / 218 assertions; P-26 now also has
-separate pose-derived β and dual-endpoint branch-station-projection diagnostics
-for supported P2P wall roots. `BranchStationProjectionCalculatorTest` (2/4),
-`JointPortGeometryDiagnosticServiceTest` (7/64), and `ComponentModellingTest`
-(75/518) pass; Pint and PHP syntax checks pass. No full Laravel suite was run).
+Last updated: **2026-11-22** (P-28 REDUCING TEE Table 6.1-8 primary-verified: v1.4.0 409 dims, 213 reducing pairs C/M 0.01mm / OD 0.25mm, SHA f254b75…052ab4 pp24-29, `TEEREDUCING` profile `ASME_B16_9_BW_TEE_REDUCING_THREE_PORTS_V1` + pair-key + `ComponentPoseService` derivation, `ButtWeldTeeGeometryProfileTest` 9 tests incl 213 sweep; `validate_packs.py` All 3+17 valid, no full suite run; p28-reducing-tee local-only. P-26 still has pose-derived β and dual-endpoint projection diagnostics; see AUDIT 2026-11-22.)
 
 ---
 
@@ -894,15 +889,16 @@ and 17 reference packs. Pint, PHP syntax, Blade compilation, and
 `PARTIAL`.
 
 The 2026-11-18 TEE/REDUCER extension adds source-backed B16.9-2018 straight tees
-(Table 6.1-7, equal, 33 NPS 1/2–48 secondarily transcribed) and concentric/eccentric
-reducers (Table 6.1-11, H per large NPS 3/4–48, 32 large sizes secondarily transcribed)
+(Table 6.1-7, equal, 33 NPS 1/2–48 primary-verified) and concentric/eccentric
+reducers (Table 6.1-11, H per large NPS 3/4–48, 32 large sizes primary-verified)
 as separate versioned local profiles. TEE uses run C and branch M with a 3-port
 RUN/RUN/BRANCH local frame anchored at run port 1; REDUCER uses end-to-end H with a
 2-port LARGE/SMALL frame anchored at the large end. Concentric reducers are coaxial
 (roll-invariant) while eccentric reducers offset the small bore by
 (OD_large−OD_small)/2 along +Y via the pipe OD reference. Both profiles are fingerprinted
-and transform through the existing pose service; reducing outlet tees (Table 6.1-8)
-remain open pending a second nominal size.
+and transform through the existing pose service.
+
+The 2026-11-22 P-28 extension verifies and adds all 213 B16.9-2018 Table 6.1-8 reducing-outlet tee/cross pairs (run × outlet) from the primary PDF held outside version control (SHA-256 f254b756cf54dc4115fba10c659f205cee913c816068736ee76f59b608052ab4, 41 pages, printed pp. 13-18 / PDF pp. 24-29): every C and M matches within 0.01 mm, every OD within 0.25 mm (two 3/8″ ODs 17.3 mm vs pipe 17.1 mm documented). The schema now supports TEE REDUCING with branchNps/branchDn/branchOdMm and a pair-key `TEE|REDUCING|runDn|branchDn`; the reader enforces `branchDn < runDn`. A new `ASME_B16_9_BW_TEE_REDUCING_THREE_PORTS_V1` profile shares the `[0,0,0]/[2*C,0,0]/[C,M,0]` frame with a REDUCING geometry contract, and port-size derivation decides EQUAL vs REDUCING per ADR-009. The reference pack bumps to v1.4.0 409 rows.
 
 
 ## How to use this file

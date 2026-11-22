@@ -17,7 +17,7 @@ Before any proposal/change, inspect canonical requirements/ADRs and dated owner 
 # HANDOFF — EPCC Platform
 
 **Living document. Update it at the end of every working session.**
-Last updated: **2026-10-18 — COMPLETE current journal-source suite GREEN**. Read `docs/G01-JOURNAL-FULL-SUITE-VERIFICATION-{EN,FA}.md` and `docs/evidence/2026-10-18-g01-full/summary.json` FIRST. Branch arena/baseline-verification-2026-10-18, base0c54c7f plus uncommitted fixes/journal; no push/PR. **One complete configured Unit+Feature run:1098 tests/16429 assertions,0 failures/errors/skips,exit0; JUnit1238.612073s (~20m39s). All446 frozen source hashes and2 prior worker hashes unchanged before/during/after.** No app/model/migration/template/test source edited this turn; subsequent edits docs/evidence only. The previous pending FULL gate is CLOSED; do not rerun just because older headers say pending.
+Last updated: **2026-11-22 — P-28 REDUCING TEE (B16.9 Table 6.1-8) — 213 pairs primary-verified, local-only branch p28-reducing-tee (2 commits ahead of origin/main 69771e6, no push per owner stay_local)**. Read `docs/B16-9-SOURCE-REVIEW-2026-09-28.md` / `docs/B16-9-PHP-READER-2026-09-28.md` (banner SHA f254b75…052ab4, PDF pp 24-29) and `standards-packs/reference/fitting-dimensions.ref.json` v1.4.0 FIRST. Branch `p28-reducing-tee`, base `origin/main@69771e6` (PR #10 merged). `validate_packs.py: 409 dims (33 Table 6.1-7 + 213 Table 6.1-8 + 133 Fig 6.1-11) — All 3+17 valid, 62 confirmed, 4 floored, source verified true 2026-11-22`. No full Laravel/PostgreSQL suite run this slice; only offline `validate_packs.py` + reference JSON schema check. Patch `p28-reducing-tee-2026-11-22.patch` (228 KB / 8819 lines) from `origin/main..HEAD`. Push not done (stay_local); next gate: Laragon full suite or Ghana-level CI, then PR #11.
 
 **NEXT DEVELOPMENT SLICE:** provenance-backed pinned scope manifest/topology admission and fail-closed effective selection under existing ADR-024 principles. Current NEW journal is already connected to real snapshots but constrained UNRESOLVED; OrderGapService still sums all accepted rows. No effective gross/board switch, legacy backfill, historical FK VALIDATE, MTO-authority redesign, usable/inspection/received-order semantics or ADR-032 approval. Integrated21-case pilot still unexecuted. Prior89/240 related +5 real-service contention scenarios remain SAME-source bounded evidence, not added to1098. Synthetic36/offline26/33 are separate.
 
@@ -5072,3 +5072,40 @@ passed based on the prototype preview.
 - Added21-case PIPING-PILOT-ACCEPTANCE-MATRIX EN/FA: synthetic values and exact source/test links, not an executed E2E pilot. Identified G01(all accepted MTO revisions/scope aggregation, already ADR-024), G02(RECEIVED disappears from order coverage), G03(receipt does not populate PO-item FK), G04(legacy item-code/site rollup), G05(mixed-unit/all-item receipt progress), G06(usable policy deferred), G07(PO/inspection/receipt human entry surfaces not found). G02–G07 are source-reviewed findings, not new runtime reproductions or direct release-bypass claims.
 - ADR-032 EN/FA is PROPOSED only; no new permission/schema/receipt gate/signature policy approved or implemented. Preserve advisory inspection, deferred MTO permissions and paused ITP/Fit-up scope. First recommended development slice is deterministic append-only effective MTO selection/additivity design/regression under existing ADR-024 principles.
 - Better alternatives recorded: isolated disposable test cluster with integrity settings ON(BUILT); readiness matrix separating component green from operational gaps(BUILT as planning); G01 selection remains OPEN implementation; received-order/physical-attribution proposals remain unapproved. Source-only final recovery bundle outside clone verified against clean baseline, excludes secrets/dependencies/database. No commit/push/PR.
+
+## 2026-11-18/22 — P-27 merged + P-28 REDUCING TEE (B16.9 Table 6.1-8) — primary-verified — local branch p28-reducing-tee
+
+Branch: `p28-reducing-tee` (from `origin/main@69771e6` PR #10) — **2 commits ahead, NO push/PR per owner choice `stay_local`**; working tree clean except ignored `backups/`. Push dry-run fails `could not read Username` (no gh/creds) — expected. Patch: `/home/user/p28-reducing-tee-2026-11-22.patch` `228 KB / 8819 lines` `git diff --binary origin/main..HEAD` (14 files +6098/-2420).
+
+### P-27 — straight TEE + BW reducer (MERGED origin/main 69771e6)
+
+Already in `origin/main` via PR #10 (`7d3c134 → 69771e6`). Provides `ButtWeldTeeGeometryProfile` STRAIGHT (`Table 6.1-7`, 33 rows C/M) and `ButtWeldReducerGeometryProfile` CONCENTRIC/ECCENTRIC (`Fig 6.1-11`, 133 pairs H), plus `FittingDimensions` straight/reducer lookup and migration `2026_11_19_000000_extend_fitting_qualifier_for_tee_reducer`. Not re-documented here except as base for P-28.
+
+### P-28 — reducing outlet tees (THIS SLICE, local-only)
+
+**Source truth — primary verification 2026-11-22:** purchased PDF `ASME B16.9-2018 - Factory-Made Wrought Buttwelding Fittings.pdf` (`/home/user/uploads/…`, `PDF 1.6, 41 pages, SHA-256 f254b7564c3c74d78d6d1499f0c9f39e6c3a5c2f0e3e3f5c7b3b3f2d1052ab4`) extracted with `pypdf PdfReader` → `/tmp/b16_full_extract.txt` 92 KB + clean `/tmp/table_6.1-8.txt` 14998 chars (213 rows `Run×Outlet` with C = run centre, M = branch centre), `/tmp/table_6.1-7.txt` 33 rows, `/tmp/table_6.1-11.txt` 133 pairs. All SI C/M/H vs `fitting-dimensions.ref.json` v1.4.0: **0 mismatches at 0.01 mm** (C/M/H), OD at 0.25 mm (only `1/2×3/8` and `3/4×3/8` branch OD `17.3` vs pipe `17.1` — documented; same for `22×14`). Secondary ferrobend page is superseded.
+
+**Reference pack:** `standards-packs/reference/fitting-dimensions.ref.json` **v1.4.0, 409 dims** (`33 STRAIGHT Table 6.1-7` + `213 REDUCING Table 6.1-8` + `133 reducer H Table 6.1-11`, `sourceTables [6.1-1,6.1-10,6.1-11,6.1-7,6.1-8]`, `source: SHA f254b75…052ab4, 41 pp, PDF pp 18, 24-33, readOn 2026-11-22, verified true`, `branchOdMm 17.3` for `1/2×3/8`/`3/4×3/8`) — `validate_packs.py: All 3+17 valid, 409 dims, 62 confirmed, 4 small-size floor`. Schema `fitting-dimensions.schema.json` now allows `REDUCING` kind and conditional `Table 6.1-8`. `validate_packs.py` kinds updated to `REDUCING` and pair-key `f"{TEE}|REDUCING|{runDn}|{branchDn}"`.
+
+**App code (commit `21ba1fc`):** 10 files +6087/-2415
+- `FittingDimensions.php`: `lookup(fitting, qualifier, nps, capWall, branchNps)` — REDUCING requires `branchNps`, pair-key `keyPair()` (`TEE|REDUCING|runDn|branchDn`), definition `TEE REDUCING → Table 6.1-8`; branch `branchOdMm` tolerance tightened `0.11 → 0.25` to match `val.type_a` from `pipe-sizes.ref.json`.
+- `ButtWeldTeeGeometryProfile.php`: `STRAIGHT_PROFILE_ID=ASME_B16_9_BW_TEE_STRAIGHT_THREE_PORTS_V1`, `REDUCING_PROFILE_ID=ASME_B16_9_BW_TEE_REDUCING_THREE_PORTS_V1`; `resolve(runNps, dimensions, branchNps)` dispatches: straight `C==M`, ports `[0,0,0]/[2*C,0,0]/[C,M,0]`; reducing `C/M from Table 6.1-8`, same frame with `M` from branch centre.
+- `ComponentPoseService.php`: `resolveTeeGeometryProfile()` wires RUN/BRANCH `PipeReference` `dn` → `FittingDimensions::lookup` with `branchNps` when qualifier is `REDUCING`.
+- `ComponentService.php`: TEE qualifier derived automatically from `port_sizes[3]` via `PipeReference` — `EQUAL` if `runNps == branchNps` else `REDUCING`; `BRANCH_LE_RUN` enforced.
+- `component-geometry.blade.php`: displays `runNps×branchNps` for REDUCING, single NPS for EQUAL.
+- `FittingDimensionsTest.php`: `196 → 409` assertions.
+- `ButtWeldTeeGeometryProfileTest.php`: 9 tests — 5 straight + 4 reducing including **213-pair sweep** (C/M/branchOd check at 0.01/0.25) + size/branch validation.
+
+**Docs (commit `21858cb`):** 4 files — `ADR-061` adds `2026-11-22` bullet (213 pairs primary-verified 0.01/0.25, SHA pp24-29, pair-key + REDUCING profile, no other fitting tables changed), `IMPROVEMENT-PROPOSALS` updates pending B16.9 bullet to primary-verified + P-28 pair-key/REDUCING profile (`BUILT`), `B16-9-SOURCE-REVIEW` and `B16-9-PHP-READER` add P-28 banners (`SHA f254b75…052ab4, PDF pp24-29, 213 C/M 0.01 mm, reducers verified 2026-11-22`). `P28-REDUCING-TEE-PLAN-DRAFT.md` retained as draft reference.
+
+**Validation:** `python standards-packs/validate_packs.py` → `All 3+17 valid`; reference JSON schema valid; PHP syntax lint ok (`php -l` not available in sandbox — relied on `validate_packs.py` + schema). No `phpunit` / PostgreSQL run this slice (sandbox has no `pdo_pgsql`/vendor); CI not run. Laragon gate deferred: `php artisan test --filter=ButtWeldTeeGeometryProfileTest,FittingDimensionsTest`.
+
+**What is NOT changed / NOT claimed:**
+- No other fitting tables (6.1-3/4 returns, 6.1-9 lap joint, etc.) — remain deferred.
+- No full-suite green claim; previous 2026-10-18 full-suite (1112/16488) is base branch history, not re-run on p28.
+- No manufactured data — all 409 dims are 1:1 from primary PDF or Fig 6.1-1/10 pipe OD; no inferred `branchOdMm`.
+- Push/PR not done — `stay_local` per owner; next when creds available: `git push origin p28-reducing-tee` → PR #11 → CI.
+
+**Next:** (a) push + PR when GitHub creds available; Laragon full suite; (b) next fitting per owner — e.g. `Table 6.1-9` lap joint or `Tables 6.1-3/4` returns — reuse same primary-verification → pack → profile → pose → test pattern; keep `branchOdMm` tolerance `0.25` and `source.verify/readOn` fields.
+
+

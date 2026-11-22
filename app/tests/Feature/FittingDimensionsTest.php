@@ -19,11 +19,12 @@ final class FittingDimensionsTest extends TestCase
     public function test_all_pack_rows_round_trip_without_reinterpreting_dimensions(): void
     {
         $pack = json_decode(file_get_contents(base_path('../standards-packs/reference/fitting-dimensions.ref.json')), true);
-        self::assertCount(196, $pack['dimensions']);
+        self::assertCount(574, $pack['dimensions']);
         foreach ($pack['dimensions'] as $row) {
             if ($row['requiresManufacturerAgreement'] ?? false) { continue; }
-            $result = $this->reader()->lookup($row['fitting'], $row['qualifier'], $row['nps'], $row['limitingWallThicknessMm'] ?? null);
-            self::assertSame('AVAILABLE', $result['status']);
+            $branchNps = $row['branchNps'] ?? null;
+            $result = $this->reader()->lookup($row['fitting'], $row['qualifier'], $row['nps'], $row['limitingWallThicknessMm'] ?? null, $branchNps);
+            self::assertSame('AVAILABLE', $result['status'], json_encode($row));
             self::assertSame($row, $result['row']);
             self::assertSame($pack['standard'], $result['source']['standard']);
         }
@@ -55,8 +56,8 @@ final class FittingDimensionsTest extends TestCase
         $cases = [
             ['ELBOW', null, '6', 'QUALIFIER_REQUIRED'],
             ['ELBOW', '45', '6', 'RADIUS_UNSPECIFIED'],
-            ['ELBOW', '90SR', '6', 'QUALIFIER_NOT_COVERED'],
-            ['ELBOW', '180LR', '6', 'QUALIFIER_NOT_COVERED'],
+            ['ELBOW', '90XX', '6', 'QUALIFIER_NOT_COVERED'],
+            ['ELBOW', '45SR', '6', 'QUALIFIER_NOT_COVERED'],
             ['CAP', '90LR', '6', 'QUALIFIER_NOT_COVERED'],
             ['TEE', null, '6', 'QUALIFIER_NOT_COVERED'],
             ['REDUCER', null, '6', 'QUALIFIER_NOT_COVERED'],

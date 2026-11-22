@@ -2,7 +2,7 @@
 
 # Decision reference index — MTO scope, evidence and authority
 
-Updated 2026-10-18. This is a navigation/status index, NOT a parallel source of business rules. Read the authoritative source section linked for each row. Accepted domain design, implemented behavior and permission approval are different statuses. This review is limited to the MTO/scope/admission decisions below, not a certification of every project decision.
+Updated 2026-11-22. This is a navigation/status index, NOT a parallel source of business rules. Read the authoritative source section linked for each row. Accepted domain design, implemented behavior and permission approval are different statuses. This review is limited to the MTO/scope/admission decisions below, not a certification of every project decision.
 
 Companion: [FA](DECISION-REFERENCE-INDEX-FA.md).
 
@@ -23,6 +23,11 @@ Companion: [FA](DECISION-REFERENCE-INDEX-FA.md).
 | PMS author nomination | Separate policy | [ADR-026](ADR-026-PMS-Author-Policy-Boundary-EN.md), [ADR-027](ADR-027-PMS-WRITE-AUTHORIZATION-EN.md) | Never inherit PMS/MR rights as MTO/admission permissions. Read superseding owner corrections in those ADRs. |
 | New topology/coverage admission actor and evidence adapter | Specific approved actor not found in reviewed records; implementation draft | [admission contract](ADR-024-SCOPE-ADMISSION-CONTRACT-EN.md) | Do not grant roles by inference. Technical verification can proceed independently; operational human authorization must respect the existing deferral. |
 | Usable stock | Explicitly deferred | [ADR-018 §8](ADR-018-Material-Management-Operational-Completion.md) | Not changed by admission work. |
+| Piping fitting geometry — B16.9 reference & local profiles | Accepted and built (v1.4.0) | [ADR-061](ADR-061-MANUAL-COMPONENT-ORIENTATION-AND-GEOMETRY-CALCULATIONS-EN.md), [B16.9 source review](B16-9-SOURCE-REVIEW-2026-09-28.md) | Pack `fitting-dimensions.ref.json` v1.4.0 (33 STRAIGHT TEE Table 6.1-7, 213 REDUCING TEE Table 6.1-8 pair-key, 32+32 reducer H Table 6.1-11, 33+33 elbows Table 6.1-1, 33 caps Table 6.1-10 E/E1), primary-verified 2026-11-22 SHA f254b7…052ab4. Local profiles `BW_TEE_STRAIGHT/REDUCING` share `[0,0,0]/[2*C,0,0]/[C,M,0]`; reducer `CON/ECC` via OD diff. `FittingDimensions::lookup` enforces `branchDn < runDn`, `branchNps` required for REDUCING. |
+| Piping cap applicability (B16.9 Table 6.1-10 E/E1) | Accepted and built (v1.1.0→v1.4.0) | [B16-9 cap applicability](B16-9-CAP-APPLICABILITY-2026-09-28.md) | Threshold `limitingWallThicknessMm` + `E1`; `CAP_THICKNESS_REQUIRED` / `CAP_MANUFACTURER_AGREEMENT_REQUIRED` (NPS 26-48). No interpolation; caller supplies wall + source. |
+| Piping size scope NPS 1/2–48 | Accepted and built | [B16-9 size scope](B16-9-SIZE-SCOPE-2026-09-28.md) | `sizeScope()` → `PROJECT_SPEC_REQUIRED` outside range; `REFERENCE_*_NOT_LOADED` inside-range gaps. Project-definition authoring exists (form/storage), approval pending. |
+| Guard SQL single-source | Accepted and built | [ADR-059](ADR-059-GUARD-SQL-SINGLE-SOURCE-EN.md), [registry](GUARD-SQL-REGISTRY-EN.md) | 48 `epcc_guard_*` in `database/guards/*.sql` are authoritative; no inline guard after `2026_10_29_200000`; `GuardSql::apply()` before trigger creation. |
+| Inspection release notes (fit-up) | Accepted and built (slice) | [ADR-060](ADR-060-INSPECTION-RELEASE-NOTES-EN.md) | Fit-up notes with independent verification; advisory release, not mandatory hold (implementation slice). |
 
 ## How to use and maintain this index
 

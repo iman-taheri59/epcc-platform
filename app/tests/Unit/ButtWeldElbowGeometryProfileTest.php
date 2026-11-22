@@ -78,7 +78,7 @@ final class ButtWeldElbowGeometryProfileTest extends TestCase
         $cases = [
             [null, '6', 'MISSING_QUALIFIER'],
             ['45', '6', 'RADIUS_UNSPECIFIED'],
-            ['90SR', '6', 'QUALIFIER_NOT_COVERED'],
+            ['90XX', '6', 'QUALIFIER_NOT_COVERED'],
             ['180LR', '6', 'QUALIFIER_NOT_COVERED'],
             ['90LR', null, 'MISSING_NPS'],
             ['90LR', '50', 'PROJECT_SPEC_REQUIRED'],
@@ -90,6 +90,29 @@ final class ButtWeldElbowGeometryProfileTest extends TestCase
             self::assertSame($reason, $profile['reason']);
             self::assertSame([], $profile['ports']);
         }
+    }
+
+    public function test_90sr_profile_uses_short_radius_table(): void
+    {
+        $profile = ButtWeldElbowGeometryProfile::resolve('90SR', '6', $this->dimensions());
+        self::assertSame('RESOLVED', $profile['status']);
+        self::assertSame('A', $profile['profile_parameters']['dimension_symbol']);
+        self::assertSame('Table 6.1-4', $profile['profile_parameters']['source_table']);
+        self::assertSame(152.0, $profile['profile_parameters']['center_to_end_mm']);
+    }
+
+    public function test_3d_90_and_45_use_table_6_1_6(): void
+    {
+        $profile90 = ButtWeldElbowGeometryProfile::resolve('90_3D', '6', $this->dimensions());
+        $profile45 = ButtWeldElbowGeometryProfile::resolve('45_3D', '6', $this->dimensions());
+        self::assertSame('RESOLVED', $profile90['status']);
+        self::assertSame('RESOLVED', $profile45['status']);
+        self::assertSame(457.0, $profile90['profile_parameters']['center_to_end_mm']);
+        self::assertSame('A', $profile90['profile_parameters']['dimension_symbol']);
+        self::assertSame('Table 6.1-6', $profile90['profile_parameters']['source_table']);
+        self::assertSame(189.0, $profile45['profile_parameters']['center_to_end_mm']);
+        self::assertSame('B', $profile45['profile_parameters']['dimension_symbol']);
+        self::assertSame('Table 6.1-6', $profile45['profile_parameters']['source_table']);
     }
 
     private function dimensions(): FittingDimensions

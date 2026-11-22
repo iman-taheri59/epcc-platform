@@ -83,7 +83,10 @@
         "90SR",
         "45",
         "45LR",
-        "180LR"
+        "180LR",
+        "180SR",
+        "90_3D",
+        "45_3D"
       ],
       "ports": [
         {
@@ -640,6 +643,35 @@
         "en": "Portless for the same reason as BOLT. Counted and ordered separately because projects buy nuts and bolts with an allowance, not one nut per bolt hole.",
         "fa": "به همان دلیل پیچ بدون پورت است. جداگانه شمرده و سفارش می‌شود چون پروژه‌ها با احتیاط خرید می‌کنند."
       }
+    },
+    {
+      "code": "STUB_END",
+      "name": {
+        "en": "Lap joint stub end",
+        "fa": "کلاهک لب‌دار"
+      },
+      "category": "FITTING",
+      "sizeRule": "SAME_AS_FIRST",
+      "qualifiers": [
+        "LONG_PATTERN",
+        "SHORT_PATTERN"
+      ],
+      "note": {
+        "en": "ASME B16.9 Table 6.1-9 lap joint stub end. Long and short pattern are purchaser-specified (General Note b); barrel OD is ranged (Max/Min), lap diameter G, fillet R and pattern length F are tabulated; lap thickness T is not tabulated — not less than pipe wall. Geometry is two-port (barrel BW to lap) anchored at barrel.",
+        "fa": "کلاهک لب‌دار B16.9 جدول 6.1-9. الگوی بلند/کوتاه با سفارش خریدار تعیین می‌شود؛ قطر بدنه به‌صورت بازه، قطر لب G، شعاع R و طول F جدول شده‌اند."
+      },
+      "ports": [
+        {
+          "seq": 1,
+          "role": "RUN",
+          "defaultEnd": "BW"
+        },
+        {
+          "seq": 2,
+          "role": "RUN",
+          "defaultEnd": "FL"
+        }
+      ]
     }
   ]
 }

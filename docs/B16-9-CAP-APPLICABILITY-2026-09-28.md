@@ -1,5 +1,7 @@
 # B16.9 cap applicability correction — completed for existing covered sizes
 
+> **2026-11-22 — P-28 pack 409 (CAP rows unchanged):** reference pack is now **v1.4.0, 409 dims** (`CAP 33` + `LR90 33` + `LR45 33` + `TEE STRAIGHT 33` + `TEE REDUCING 213` + `REDUCER 32+32`), source SHA `f254b756...052ab4`, `sourceTables [6.1-1,6.1-10,6.1-11,6.1-7,6.1-8]`, primary-verified 2026-11-22. CAP threshold/E1 handling below is unchanged; the 99-row figure below is the CAP/ELBOW subset of the 409 total, not a current total.
+>
 > **LATEST USER RULING / IMPLEMENTATION:** B16.9 scope remains NPS 1/2–48;
 > ingestion limits do not shrink the standard. Pack v1.2.0 now has 99 rows
 > spanning that range for LR90/LR45/caps. Large cap E values are recorded;

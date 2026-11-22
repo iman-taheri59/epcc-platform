@@ -22,10 +22,12 @@ final class ButtWeldElbowGeometryProfile
 
     public const PROFILE_REVISION = '1';
 
-    public const SUPPORTED_QUALIFIERS = ['90LR', '45LR'];
+    public const SUPPORTED_QUALIFIERS = ['90LR', '45LR', '90SR', '90_3D', '45_3D'];
 
     /**
      * Resolve one BW elbow instance from the pinned B16.9 dimension reference.
+     * Covers LR/SR/3D elbows (90/45) — Table 6.1-1 (LR), 6.1-4 (SR), 6.1-6 (3D).
+     * Returns (180) use ButtWeldReturnGeometryProfile.
      * Missing or unsupported engineering inputs remain explicitly unresolved.
      *
      * @return array<string, mixed>
@@ -40,8 +42,8 @@ final class ButtWeldElbowGeometryProfile
             : strtoupper(trim($qualifier));
         $nps = $nps === null || trim($nps) === '' ? null : trim($nps);
         $angle = match ($qualifier) {
-            '90LR' => 90.0,
-            '45LR' => 45.0,
+            '90LR', '90SR', '90_3D' => 90.0,
+            '45LR', '45_3D' => 45.0,
             default => null,
         };
 
@@ -87,10 +89,11 @@ final class ButtWeldElbowGeometryProfile
             || (float) $centerToEndMm <= 0.0) {
             throw new InvalidArgumentException('The B16.9 elbow centre-to-end reference value must be finite and positive.');
         }
+        $allowedTables = ['Table 6.1-1', 'Table 6.1-4', 'Table 6.1-6'];
         if (($row['dimension'] ?? null) !== 'CENTRE_TO_END'
             || ! in_array($row['symbol'] ?? null, ['A', 'B'], true)
-            || ($row['sourceTable'] ?? null) !== 'Table 6.1-1') {
-            throw new InvalidArgumentException('The B16.9 elbow geometry profile requires Table 6.1-1 centre-to-end row A or B.');
+            || ! in_array($row['sourceTable'] ?? null, $allowedTables, true)) {
+            throw new InvalidArgumentException('The B16.9 elbow geometry profile requires Table 6.1-1/4/6 centre-to-end row A or B.');
         }
 
         $distance = (float) $centerToEndMm;

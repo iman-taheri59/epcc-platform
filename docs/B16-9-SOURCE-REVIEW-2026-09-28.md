@@ -1,5 +1,7 @@
 # B16.9 source review — applicability defect found
 
+> **2026-11-22 — P-28 primary verification:** all B16.9-2018 Tables 6.1-7 (33 straight tees), 6.1-8 (213 reducing tees) and 6.1-11 (133 reducers, H per large) re-verified against the same primary PDF (SHA f254b756..., 41 pages, printed pp. 13-18 / PDF pp. 24-29): C/M/H within 0.01 mm, OD within 0.25 mm (two 3/8" 17.3 mm vs pipe 17.1 mm documented). See `standards-packs/reference/fitting-dimensions.ref.json v1.4.0` source field. Earlier secondary ferrobend mapping is superseded.
+
 > **Resolved for existing NPS 1/2–24 coverage:** see
 > [B16-9-CAP-APPLICABILITY-2026-09-28.md](B16-9-CAP-APPLICABILITY-2026-09-28.md).
 > The findings below describe the pre-fix state. Larger sizes remain unsupported.
