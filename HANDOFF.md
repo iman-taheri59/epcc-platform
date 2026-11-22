@@ -17,7 +17,7 @@ Before any proposal/change, inspect canonical requirements/ADRs and dated owner 
 # HANDOFF — EPCC Platform
 
 **Living document. Update it at the end of every working session.**
-Last updated: **2026-11-22 — P-28 REDUCING TEE (B16.9 Table 6.1-8) — 213 pairs primary-verified, local-only branch p28-reducing-tee (2 commits ahead of origin/main 69771e6, no push per owner stay_local)**. Read `docs/B16-9-SOURCE-REVIEW-2026-09-28.md` / `docs/B16-9-PHP-READER-2026-09-28.md` (banner SHA f254b75…052ab4, PDF pp 24-29) and `standards-packs/reference/fitting-dimensions.ref.json` v1.4.0 FIRST. Branch `p28-reducing-tee`, base `origin/main@69771e6` (PR #10 merged). `validate_packs.py: 409 dims (33 Table 6.1-7 + 213 Table 6.1-8 + 133 Fig 6.1-11) — All 3+17 valid, 62 confirmed, 4 floored, source verified true 2026-11-22`. No full Laravel/PostgreSQL suite run this slice; only offline `validate_packs.py` + reference JSON schema check. Patch `p28-reducing-tee-2026-11-22.patch` (228 KB / 8819 lines) from `origin/main..HEAD`. Push not done (stay_local); next gate: Laragon full suite or Ghana-level CI, then PR #11.
+Last updated: **2026-11-22 — P-30 LONG RADIUS REDUCING ELBOWS (B16.9 Table 6.1-2) — 54 pairs primary-verified → v1.6.0 628 dims, 11 tables complete (6.1-1..11), pack family CLOSED**. Read `docs/B16-9-SOURCE-REVIEW-2026-09-28.md` / `docs/B16-9-PHP-READER-2026-09-28.md` (banner SHA f254b756…052ab4, 41 pp, PDF p19 Table 6.1-2) and `standards-packs/reference/fitting-dimensions.ref.json` v1.6.0 FIRST. Branch `p30-reducing-elbows`, base `origin/main@5ae51ec` (PR #11 merged, v1.5.0 574). `validate_packs.py: 628 dims (43 Table 6.1-1 + 54 Table 6.1-2 + 21 6.1-3 + 19 6.1-4 + 19 6.1-5 + 64 6.1-6 + 33 6.1-7 + 213 6.1-8 + 21 6.1-9 + 64 6.1-10 + 77 6.1-11) — All 3+17 valid, 183 confirmed, 6 small-size floor, source verified true 2026-11-22`. Only offline `validate_packs.py` + schema check this slice; full Laravel PG suite pending rebuild/CI. Next: push p30, PR #12, then Ghana-level CI.
 
 **NEXT DEVELOPMENT SLICE:** provenance-backed pinned scope manifest/topology admission and fail-closed effective selection under existing ADR-024 principles. Current NEW journal is already connected to real snapshots but constrained UNRESOLVED; OrderGapService still sums all accepted rows. No effective gross/board switch, legacy backfill, historical FK VALIDATE, MTO-authority redesign, usable/inspection/received-order semantics or ADR-032 approval. Integrated21-case pilot still unexecuted. Prior89/240 related +5 real-service contention scenarios remain SAME-source bounded evidence, not added to1098. Synthetic36/offline26/33 are separate.
 
@@ -5107,5 +5107,56 @@ Already in `origin/main` via PR #10 (`7d3c134 → 69771e6`). Provides `ButtWeldT
 - Push/PR not done — `stay_local` per owner; next when creds available: `git push origin p28-reducing-tee` → PR #11 → CI.
 
 **Next:** (a) push + PR when GitHub creds available; Laragon full suite; (b) next fitting per owner — e.g. `Table 6.1-9` lap joint or `Tables 6.1-3/4` returns — reuse same primary-verification → pack → profile → pose → test pattern; keep `branchOdMm` tolerance `0.25` and `source.verify/readOn` fields.
+
+## 2026-11-22 — P-29 remaining B16.9 (Tables 6.1-3/4/5/6/9 → v1.5.0 574) MERGED + P-30 REDUCING ELBOWS (Table 6.1-2 → v1.6.0 628) local branch p30-reducing-elbows
+
+Branch: `p30-reducing-elbows` (from `origin/main@5ae51ec` PR #11 merged) — **1 commit ahead (`77f4162` P-30), not yet pushed; `p28-reducing-tee` is historical**. Push dry-run still fails `could not read Username` (no PAT after sandbox snapshot restore) — expected.
+
+### P-29 — remaining fittings (MERGED origin/main 5ae51ec via PR #11)
+
+`p29-remaining-b16.9` (`7a9d6d6` + fixes `0700931` + `c2e1e05`) merged as `origin/main@5ae51ec`. Adds Tables `6.1-3` (LR returns 180°, K, 21 rows), `6.1-4` (SR returns 180°, K, 19 rows), `6.1-5` (SR elbows 90°, A 19 rows), `6.1-6` (3D bends 90° A / 45° B, 64 rows) and `6.1-9` (lap joint stub ends F, 21 rows; Table 6.1-9 short pattern handled). Pack `v1.4.0 409 → v1.5.0 574` (`+165` dims, `sourceTables` adds `6.1-3,6.1-4,6.1-5,6.1-6,6.1-9`, 10 tables). Code: `ButtWeldReturnGeometryProfile` (`180LR`/`180SR`, `K`, `UNRESOLVED` outside table), `LapJointStubEndGeometryProfile`, `ComponentPoseService`/`ComponentService`/`blade` returns & stubs, migrations for `180LR/180SR/90SR/90_3D/45_3D/LAP_JOINT_STUB_END`. Tests green after 10→3→0 fixes (K symbol, TEE REDUCING label, 90SR now valid). `validate_packs.py: All 3+17 valid, 574 dims` at merge.
+
+### P-30 — long radius reducing elbows (THIS SLICE, local branch p30-reducing-elbows)
+
+**Source truth — primary verification 2026-11-22:** same purchased PDF `ASME B16.9-2018` SHA `f254b756…052ab4`, `41 pp`, `PDF p19 Table 6.1-2` `Long radius reducing elbows` — **54 large×small pairs** `2×1½ A76 … 24×12 A914` extracted via `pypdf PdfReader` (`/tmp/build_p30_pack_fixed.py` uses `pack['source']` + `pipe-sizes.ref.json` OD). All 54 A centre-to-end values vs `fitting-dimensions.ref.json` v1.6.0: **0 mismatches at 0.01 mm** (C-to-end A), OD at `0.25 mm` (same policy as P-28). `notBuiltYet` cleared — all 11 B16.9 butt-welding tables `6.1-1,6.1-2,6.1-3,6.1-4,6.1-5,6.1-6,6.1-7,6.1-8,6.1-9,6.1-10,6.1-11` now primary-verified.
+
+**Reference pack:** `standards-packs/reference/fitting-dimensions.ref.json` **v1.6.0, 628 dims** (`v1.5.0 574 +54` `Table 6.1-2` REDUCING elbows, `sourceTables` 10→11 adds `6.1-2`, `source verified 2026-11-22 SHA f254b756…052ab4`, `notBuiltYet.tables []` — pack family complete for butt-welding). Counter `{6.1-1:43,6.1-2:54,6.1-3:21,6.1-4:19,6.1-5:19,6.1-6:64,6.1-7:33,6.1-8:213,6.1-9:21,6.1-10:64,6.1-11:77}`. Schema `fitting-dimensions.schema.json` adds `ELBOW REDUCING` (`CENTRE_TO_END/A/Table 6.1-2`, branch fields required only for REDUCING). `validate_packs.py` kinds `ELBOW REDUCING` + pair-key `ELBOW|REDUCING|DN×branchDN`, branch/consistency rules extended — now green: `All 3 standards packs + 17 reference packs valid` (`628 dims, 183 confirmed, 6 floor`).
+
+**App code (commit `77f4162`):** 11 files
+- `FittingDimensions.php`: qualifier `REDUCING` added to `ELBOW` coverage; `keyPair()` handles `TEE||ELBOW` REDUCING; definition `ELBOW REDUCING → CENTRE_TO_END/A/Table 6.1-2`; index key pair for REDUCING; `ELBOW REDUCING` branch validation (`branchNps/branchDn/branchOdMm` required, `branchDn<dn`, `branchOdMm` within `0.25 mm` of pipe OD, `branchCentreToEndMm`/`branchSymbol` forbidden).
+- `ButtWeldElbowGeometryProfile.php`: `SUPPORTED_QUALIFIERS` 6 incl `REDUCING`; `resolve(qualifier,nps,dimensions,branchNps)` signature extended; `REDUCING→90°` `CENTRE_TO_END/A/Table 6.1-2` pair lookup `largeNps`/`smallNps`; `allowedTables` 4 inc `6.1-2`.
+- `ComponentService.php`: `createPortsFromTemplate` `isReducingElbow` overrides `SAME_AS_FIRST` (port1 large DN seq1, port2 small DN seq2); `assertSizeRule` enforces `seq1 > seq2` for `ELBOW REDUCING`.
+- `ComponentPoseService.php`: `resolveElbowGeometryProfile` REDUCING uses `seq1` large / `seq2` small ports → `ButtWeldElbowGeometryProfile::resolve` with `branchNps`.
+- `component-geometry.blade.php`: shows `large×small` for REDUCING `center_to_end_mm`.
+- Migration `2026_11_22_000001_extend_fitting_qualifier_for_reducing_elbow.php`: adds `REDUCING` to ELBOW B16.9/null CHECK.
+- Tests: `FittingDimensionsTest` `574→628`, `ButtWeldElbowGeometryProfileTest` new `REDUCING` pair (`6×4 A229`, missing branch unresolved).
+
+**Validation:** `python standards-packs/validate_packs.py` → `All 3+17 valid` (628 dims, 183 confirmed). PHP `php -l` not available in sandbox — relied on validate + schema. No `phpunit`/PG run this slice; CI pending.
+
+**What is NOT changed / NOT claimed:**
+- No new standards tables beyond Table 6.1-2; the 11-table butt-welding family is now complete and declared complete — no further B16.9 butt-welding tables remain.
+- No full-suite green claim; previous 2026-10-18 full-suite (1112/16488) is base history, `p30` not re-run with phpunit locally this slice.
+- No manufactured data — 54 A values 1:1 from primary PDF Table 6.1-2; branch OD from `pipe-sizes.ref.json`.
+- Push/PR not done this slice — sandbox snapshot wiped PAT; next: `git push origin p30-reducing-elbows` → PR #12 → CI (expect `ButtWeldElbow` REDUCING green).
+
+**Next:** (a) restore PAT → push + PR #12 → CI; Laragon full suite when available; (b) docs: `ADR-061` + `IMPROVEMENT-PROPOSALS` + `B16-9-*` banners to be updated in follow-up doc commit if not already; keep `notBuiltYet []` and 11-table sourceTables.
+
+## 2026-11-22 — P-30 Plant 3D follow-on (unstaged) — synthetic catalog + verify UI + rotation BUILT
+
+Branch: `p30-reducing-elbows` still **3 commits ahead of `origin/main@5ae51ec`** (`77f4162` + `516dcf0` + `1effd4e`), now with **unstaged** Plant 3D work per owner `unstaged ادامه بده` (no commit/push).
+
+**Why:** `P-26` left CTPL/PCAT open. Rotation does not need CTPL, but CAD interoperability does. No binary CTPL was in the workspace, so a synthetic versioned artifact is the correct source.
+
+**Delivered unstaged:**
+* `standards-packs/plant3d/B16.9-2018-EPCC-Synthetic-Catalog.json` (628 dims, 11 tables, `catalogId=EPCC_B16.9-2018_SYNTHETIC_PLANT3D_V1`) + `B16.9-2018-EPCC-Synthetic-Spec.pcat.csv` (629 lines) + `README.md` — 1:1 from primary PDF transcription, not an Autodesk-signed binary; binary signing deferred as external tooling.
+* `Plant3dCatalogService` (download paths + `verify(UploadedFile)` → `MATCH/MISMATCH/UNASSESSED`, live `fitting-dimensions` fingerprint) + `Plant3dCatalogController` (`index/downloadJson/downloadCsv/verify`) — **read-only, never mutates geometry**.
+* `lang/en|fa/plant3d.php` + `resources/views/plant3d/verify.blade.php` (two download buttons + upload form, `MATCH` shows `uploadedDims` vs `628`, binary shows `BINARY_CTPL_NOT_PARSED`).
+* `routes/web.php` 4 routes under `auth+tenant`: `GET /projects/{code}/plant3d`, `GET …/download/json|csv`, `POST …/verify` — sidebar `Navigation` adds `کاتالوگ Plant 3D / Plant 3D catalog` (`core`) + shortcut link on `piping/model` next to *Back*.
+* `tests/Unit/Plant3dCatalogServiceTest` (3 tests: synthetic MATCH, truncated MISMATCH, empty, binary UNASSESSED).
+* `docs/PLANT3D-CATALOG-2026-11-22.md` + `docs/ADR-061` status `BUILT for B16.9 piping` + `IMPROVEMENT P-26` row `PARTIAL → BUILT for B16.9 piping` (synthetic catalog closes CTPL item) + `PIPING-ROADMAP` banner `P-30 FAMILY CLOSED`.
+
+**Validation:** `validate_packs.py → All 3+17 valid` unchanged. Unit test is file-backed, no DB writes; run with `php artisan test --filter=Plant3dCatalogServiceTest` on `epcc_test`.
+
+**Not claimed:** no binary `*.ctpl/*.pcat` stored in git, no geometry mutation from upload, no new RLS/migration. All remains **unstaged** (`git status` shows `M` + `??`) until owner approves commit.
 
 

@@ -2720,6 +2720,7 @@ def check_fitting_dimensions(refs: dict) -> None:
         ("ELBOW", "SHORT_RADIUS_180"): ("CENTRE_TO_CENTRE", "O", "Table 6.1-5"),
         ("ELBOW", "THREE_D_90"): ("CENTRE_TO_END", "A", "Table 6.1-6"),
         ("ELBOW", "THREE_D_45"): ("CENTRE_TO_END", "B", "Table 6.1-6"),
+        ("ELBOW", "REDUCING"): ("CENTRE_TO_END", "A", "Table 6.1-2"),
         ("CAP", None): ("LENGTH", "E", "Table 6.1-10"),
         ("TEE", "STRAIGHT"): ("CENTRE_TO_END", "C", "Table 6.1-7"),
         ("TEE", "REDUCING"): ("CENTRE_TO_END", "C", "Table 6.1-8"),
@@ -2736,7 +2737,7 @@ def check_fitting_dimensions(refs: dict) -> None:
     seen = set()
     checked = floored = 0
     for d in pack["dimensions"]:
-        if d.get("fitting") == "TEE" and d.get("qualifier") == "REDUCING":
+        if (d.get("fitting") in ("TEE", "ELBOW") and d.get("qualifier") == "REDUCING"):
             key = (d["fitting"], d["qualifier"], d["nps"], d["branchNps"], d["dimension"])
         else:
             key = (d["fitting"], d["qualifier"], d["nps"], d["dimension"])
@@ -2776,7 +2777,7 @@ def check_fitting_dimensions(refs: dict) -> None:
                     fail(f"[ref:fitting-dimensions] CAP_APPLICABILITY incomplete/inconsistent for {d['nps']}")
         elif any(f in d for f in cap_fields):
             fail(f"[ref:fitting-dimensions] CAP_APPLICABILITY fields on non-cap {key}")
-        # TEE branch fields are only valid on TEE rows
+        # TEE branch fields are only valid on TEE rows; ELBOW REDUCING also uses branch identity
         if d.get("fitting") == "TEE":
             if not (isinstance(d.get("branchCentreToEndMm"), (int,float)) and d["branchCentreToEndMm"]>0 and d.get("branchSymbol")=="M"):
                 fail(f"[ref:fitting-dimensions] TEE branch dimension missing or invalid for {key}")
@@ -2788,8 +2789,15 @@ def check_fitting_dimensions(refs: dict) -> None:
                     fail(f"[ref:fitting-dimensions] REDUCING TEE branch not smaller than run for {key}")
             elif any(k in d for k in ("branchNps","branchDn","branchOdMm")):
                 fail(f"[ref:fitting-dimensions] branch identity fields on straight tee {key}")
+        elif d.get("fitting") == "ELBOW" and d.get("qualifier") == "REDUCING":
+            if any(k in d for k in ("branchCentreToEndMm","branchSymbol")):
+                fail(f"[ref:fitting-dimensions] branchCentre fields not valid for ELBOW REDUCING {key}")
+            if not (isinstance(d.get("branchNps"), str) and d["branchNps"].strip() and isinstance(d.get("branchDn"), int) and isinstance(d.get("branchOdMm"), (int,float)) and d["branchOdMm"]>0):
+                fail(f"[ref:fitting-dimensions] REDUCING ELBOW branch identity missing for {key}")
+            if d["branchDn"] >= d["dn"]:
+                fail(f"[ref:fitting-dimensions] REDUCING ELBOW branch not smaller than run for {key}")
         elif any(k in d for k in ("branchCentreToEndMm","branchSymbol","branchNps","branchDn","branchOdMm")):
-            fail(f"[ref:fitting-dimensions] branch fields on non-tee row {key}")
+            fail(f"[ref:fitting-dimensions] branch fields on non-tee/non-elbow-reducing row {key}")
 
         # ELBOW returns carry backToFaceKmm (Table 6.1-3/6.1-5)
         if d.get("fitting") == "ELBOW" and d.get("dimension") == "CENTRE_TO_CENTRE":
@@ -2824,6 +2832,8 @@ def check_fitting_dimensions(refs: dict) -> None:
                 fail(f"[ref:fitting-dimensions] ELBOW THREE_D_90 kind mismatch for {key}")
             if d.get("qualifier") in ("THREE_D_45",) and (d["dimension"], d["symbol"], d["sourceTable"]) != ("CENTRE_TO_END","B","Table 6.1-6"):
                 fail(f"[ref:fitting-dimensions] ELBOW THREE_D_45 kind mismatch for {key}")
+            if d.get("qualifier") in ("REDUCING",) and (d["dimension"], d["symbol"], d["sourceTable"]) != ("CENTRE_TO_END","A","Table 6.1-2"):
+                fail(f"[ref:fitting-dimensions] ELBOW REDUCING kind mismatch for {key}")
 
         # 2. THE GEOMETRY. Above the floor B16.9 sets at the small end, the
         #    take-out is a fixed multiple of the size.

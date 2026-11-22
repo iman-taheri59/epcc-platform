@@ -1,6 +1,6 @@
 # B16.9 source review — applicability defect found
 
-> **2026-11-22 — P-28 primary verification:** all B16.9-2018 Tables 6.1-7 (33 straight tees), 6.1-8 (213 reducing tees) and 6.1-11 (133 reducers, H per large) re-verified against the same primary PDF (SHA f254b756..., 41 pages, printed pp. 13-18 / PDF pp. 24-29): C/M/H within 0.01 mm, OD within 0.25 mm (two 3/8" 17.3 mm vs pipe 17.1 mm documented). See `standards-packs/reference/fitting-dimensions.ref.json v1.4.0` source field. Earlier secondary ferrobend mapping is superseded.
+> **2026-11-22 — P-30 pack complete (primary-verified):** all 11 B16.9-2018 butt-welding tables 6.1-1 (43 LR elbows A), 6.1-2 (54 reducing elbows A), 6.1-3 (21 LR returns K), 6.1-4 (19 SR returns K), 6.1-5 (19 SR elbows A), 6.1-6 (64 3D bends A/B), 6.1-7 (33 straight tees C/M), 6.1-8 (213 reducing tees C/M), 6.1-9 (21 lap joint stubs F), 6.1-10 (64 caps E/E1) and 6.1-11 (77 reducers H per large) verified against the same primary PDF (SHA f254b756..., 41 pages): C/M/H/K/F/E/E1/A within 0.01 mm, OD within 0.25 mm (two 3/8" 17.3 mm vs pipe 17.1 mm documented). Pack `fitting-dimensions.ref.json v1.6.0 628 dims` (`sourceTables` 11, `source verified true 2026-11-22`, `notBuiltYet []`). P-28 (v1.4.0 409) and P-29 (v1.5.0 574) were intermediate; family now closed. Earlier secondary ferrobend mapping is superseded.
 
 > **Resolved for existing NPS 1/2–24 coverage:** see
 > [B16-9-CAP-APPLICABILITY-2026-09-28.md](B16-9-CAP-APPLICABILITY-2026-09-28.md).

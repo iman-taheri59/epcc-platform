@@ -26,6 +26,7 @@ use App\Http\Controllers\PipingReceivingReviewController;
 use App\Http\Controllers\PipingTraceabilityController;
 use App\Http\Controllers\PmsRevisionDraftController;
 use App\Http\Controllers\ProjectFittingDefinitionController;
+use App\Http\Controllers\Plant3dCatalogController;
 use App\Http\Controllers\ProjectSetupController;
 use App\Http\Controllers\PunchController;
 use App\Http\Controllers\QualityNominationController;
@@ -263,6 +264,12 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
 
     Route::get('/projects/{projectCode}/team', [ProjectSetupController::class, 'team'])->name('projects.team');
     Route::post('/projects/{projectCode}/team', [ProjectSetupController::class, 'addMember'])->name('projects.team.add');
+
+    // Plant 3D synthetic catalog — download (source of truth) + read-only verification (audit only, never mutates geometry).
+    Route::get('/projects/{projectCode}/plant3d', [Plant3dCatalogController::class, 'index'])->name('plant3d.verify');
+    Route::get('/projects/{projectCode}/plant3d/download/json', [Plant3dCatalogController::class, 'downloadJson'])->name('plant3d.download.json');
+    Route::get('/projects/{projectCode}/plant3d/download/csv', [Plant3dCatalogController::class, 'downloadCsv'])->name('plant3d.download.csv');
+    Route::post('/projects/{projectCode}/plant3d/verify', [Plant3dCatalogController::class, 'verify'])->name('plant3d.verify.post');
 });
 
 // Stateless engine playground: no database, no tenant, no login.

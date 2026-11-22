@@ -107,6 +107,9 @@ final class Navigation
                     $this->item('project.equipment', 'qaqc', "/projects/{$code}/equipment", [
                         'fa' => 'تجهیزات و جدول نازل‌ها', 'en' => 'Equipment & nozzle schedule',
                     ], $plan, $lang, $currentPath),
+                    $this->item('project.plant3d', 'core', "/projects/{$code}/plant3d", [
+                        'fa' => 'کاتالوگ Plant 3D', 'en' => 'Plant 3D catalog',
+                    ], $plan, $lang, $currentPath),
                     $this->item('project.inspection-notifications', 'qaqc', "/projects/{$code}/inspection-notifications", [
                         'fa' => 'نوتیفیکیشن بازرسی ITP', 'en' => 'ITP inspection notifications',
                     ], $plan, $lang, $currentPath),

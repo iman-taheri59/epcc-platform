@@ -115,6 +115,21 @@ final class ButtWeldElbowGeometryProfileTest extends TestCase
         self::assertSame('Table 6.1-6', $profile45['profile_parameters']['source_table']);
     }
 
+    public function test_reducing_elbow_uses_table_6_1_2_with_pair_lookup(): void
+    {
+        $profile = ButtWeldElbowGeometryProfile::resolve('REDUCING', '6', $this->dimensions(), '4');
+        self::assertSame('RESOLVED', $profile['status']);
+        self::assertSame(229.0, $profile['profile_parameters']['center_to_end_mm']);
+        self::assertSame('A', $profile['profile_parameters']['dimension_symbol']);
+        self::assertSame('Table 6.1-2', $profile['profile_parameters']['source_table']);
+        self::assertSame('6', $profile['profile_parameters']['large_nps']);
+        self::assertSame('4', $profile['profile_parameters']['small_nps']);
+        // Missing branch should be unresolved
+        $missing = ButtWeldElbowGeometryProfile::resolve('REDUCING', '6', $this->dimensions(), null);
+        self::assertSame('UNRESOLVED', $missing['status']);
+        self::assertSame('MISSING_BRANCH_NPS', $missing['reason']);
+    }
+
     private function dimensions(): FittingDimensions
     {
         $referenceDirectory = dirname(__DIR__, 3).'/standards-packs/reference';

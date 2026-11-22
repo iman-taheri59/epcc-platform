@@ -1,582 +1,636 @@
 {
- "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "Buttwelding fitting dimensions (ASME B16.9)",
- "type": "object",
- "required": [
-  "refId",
-  "version",
-  "source",
-  "units",
-  "standard",
-  "verified",
-  "readOn",
-  "dimensions",
-  "sizeRange"
- ],
- "additionalProperties": false,
- "properties": {
-  "refId": {
-   "const": "fitting-dimensions"
-  },
-  "version": {
-   "type": "string",
-   "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
-  },
-  "source": {
-   "type": "string",
-   "minLength": 20
-  },
-  "note": {
-   "type": "string"
-  },
-  "conventions": {
-   "type": "object"
-  },
-  "units": {
-   "type": "object",
-   "required": [
-    "length"
-   ],
-   "additionalProperties": false,
-   "properties": {
-    "length": {
-     "const": "mm"
-    }
-   }
-  },
-  "standard": {
-   "type": "object",
-   "required": [
-    "code",
-    "editionYear",
-    "sourceTables"
-   ],
-   "additionalProperties": false,
-   "properties": {
-    "code": {
-     "const": "B16.9"
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Buttwelding fitting dimensions (ASME B16.9)",
+  "type": "object",
+  "required": [
+    "refId",
+    "version",
+    "source",
+    "units",
+    "standard",
+    "verified",
+    "readOn",
+    "dimensions",
+    "sizeRange"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "refId": {
+      "const": "fitting-dimensions"
     },
-    "editionYear": {
-     "type": "integer"
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
     },
-    "title": {
-     "type": "string"
+    "source": {
+      "type": "string",
+      "minLength": 20
     },
-    "sourceTables": {
-     "type": "array",
-     "items": {
+    "note": {
       "type": "string"
-     }
-    }
-   }
-  },
-  "verified": {
-   "type": "boolean"
-  },
-  "readOn": {
-   "type": "string",
-   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-  },
-  "dimensions": {
-   "type": "array",
-   "minItems": 1,
-   "items": {
-    "type": "object",
-    "required": [
-     "fitting",
-     "qualifier",
-     "nps",
-     "dn",
-     "odMm",
-     "dimension",
-     "symbol",
-     "mm",
-     "sourceTable"
-    ],
-    "additionalProperties": false,
-    "properties": {
-     "fitting": {
-      "enum": [
-       "ELBOW",
-       "CAP",
-       "TEE",
-       "REDUCER",
-       "STUB_END"
-      ]
-     },
-     "qualifier": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "nps": {
-      "type": "string"
-     },
-     "dn": {
-      "type": "integer",
-      "minimum": 1
-     },
-     "odMm": {
-      "type": "number",
-      "exclusiveMinimum": 0
-     },
-     "dimension": {
-      "enum": [
-       "CENTRE_TO_END",
-       "CENTRE_TO_CENTRE",
-       "LENGTH"
-      ]
-     },
-     "symbol": {
-      "type": "string"
-     },
-     "mm": {
-      "type": "number",
-      "exclusiveMinimum": 0
-     },
-     "sourceTable": {
-      "type": "string"
-     },
-     "limitingWallThicknessMm": {
-      "type": [
-       "number",
-       "null"
+    },
+    "conventions": {
+      "type": "object"
+    },
+    "units": {
+      "type": "object",
+      "required": [
+        "length"
       ],
-      "exclusiveMinimum": 0
-     },
-     "e1Mm": {
-      "type": [
-       "number",
-       "null"
+      "additionalProperties": false,
+      "properties": {
+        "length": {
+          "const": "mm"
+        }
+      }
+    },
+    "standard": {
+      "type": "object",
+      "required": [
+        "code",
+        "editionYear",
+        "sourceTables"
       ],
-      "exclusiveMinimum": 0
-     },
-     "requiresManufacturerAgreement": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "const": "B16.9"
+        },
+        "editionYear": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "sourceTables": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verified": {
       "type": "boolean"
-     },
-     "branchCentreToEndMm": {
-      "type": "number",
-      "exclusiveMinimum": 0
-     },
-     "branchSymbol": {
-      "type": "string"
-     },
-     "branchNps": {
-      "type": "string"
-     },
-     "branchDn": {
-      "type": "integer",
-      "minimum": 1
-     },
-     "branchOdMm": {
-      "type": "number",
-      "exclusiveMinimum": 0
-     },
-     "backToFaceKmm": {
-      "type": "number",
-      "exclusiveMinimum": 0
-     },
-     "barrelOdMaxMm": {
-      "type": "number",
-      "exclusiveMinimum": 0
-     },
-     "barrelOdMinMm": {
-      "type": "number",
-      "exclusiveMinimum": 0
-     },
-     "filletRmm": {
-      "type": "number",
-      "exclusiveMinimum": 0
-     },
-     "lapDiaGmm": {
-      "type": "number",
-      "exclusiveMinimum": 0
-     }
     },
-    "allOf": [
-     {
-      "if": {
-       "properties": {
-        "fitting": {
-         "const": "CAP"
-        }
-       },
-       "required": [
-        "fitting"
-       ]
-      },
-      "then": {
-       "required": [
-        "limitingWallThicknessMm",
-        "e1Mm",
-        "requiresManufacturerAgreement"
-       ],
-       "allOf": [
-        {
-         "if": {
-          "properties": {
-           "dn": {
-            "maximum": 600
-           }
-          }
-         },
-         "then": {
-          "properties": {
-           "limitingWallThicknessMm": {
-            "type": "number"
-           },
-           "e1Mm": {
-            "type": "number"
-           },
-           "requiresManufacturerAgreement": {
-            "const": false
-           }
-          }
-         },
-         "else": {
-          "properties": {
-           "limitingWallThicknessMm": {
-            "type": "null"
-           },
-           "e1Mm": {
-            "type": "null"
-           },
-           "requiresManufacturerAgreement": {
-            "const": true
-           }
-          }
-         }
-        }
-       ]
-      },
-      "else": {
-       "not": {
-        "anyOf": [
-         {
-          "required": [
-           "limitingWallThicknessMm"
-          ]
-         },
-         {
-          "required": [
-           "e1Mm"
-          ]
-         },
-         {
-          "required": [
-           "requiresManufacturerAgreement"
-          ]
-         }
-        ]
-       }
-      }
-     },
-     {
-      "if": {
-       "properties": {
-        "fitting": {
-         "const": "TEE"
-        }
-       },
-       "required": [
-        "fitting"
-       ]
-      },
-      "then": {
-       "required": [
-        "branchCentreToEndMm",
-        "branchSymbol"
-       ],
-       "properties": {
-        "dimension": {
-         "const": "CENTRE_TO_END"
-        },
-        "symbol": {
-         "const": "C"
-        },
-        "branchSymbol": {
-         "const": "M"
-        },
-        "qualifier": {
-         "enum": [
-          "STRAIGHT",
-          "EQUAL",
-          "REDUCING"
-         ]
-        },
-        "sourceTable": {
-         "enum": [
-          "Table 6.1-7",
-          "Table 6.1-8"
-         ]
-        }
-       },
-       "allOf": [
-        {
-         "if": {
-          "properties": {
-           "qualifier": {
-            "const": "REDUCING"
-           }
-          },
-          "required": [
-           "qualifier"
-          ]
-         },
-         "then": {
-          "required": [
-           "branchNps",
-           "branchDn",
-           "branchOdMm"
-          ],
-          "properties": {
-           "sourceTable": {
-            "const": "Table 6.1-8"
-           }
-          }
-         },
-         "else": {
-          "properties": {
-           "sourceTable": {
-            "const": "Table 6.1-7"
-           }
-          },
-          "not": {
-           "anyOf": [
-            {
-             "required": [
-              "branchNps"
-             ]
-            },
-            {
-             "required": [
-              "branchDn"
-             ]
-            },
-            {
-             "required": [
-              "branchOdMm"
-             ]
-            }
-           ]
-          }
-         }
-        }
-       ]
-      },
-      "else": {
-       "not": {
-        "anyOf": [
-         {
-          "required": [
-           "branchCentreToEndMm"
-          ]
-         },
-         {
-          "required": [
-           "branchSymbol"
-          ]
-         }
-        ]
-       }
-      }
-     },
-     {
-      "if": {
-       "properties": {
-        "fitting": {
-         "const": "REDUCER"
-        }
-       },
-       "required": [
-        "fitting"
-       ]
-      },
-      "then": {
-       "properties": {
-        "dimension": {
-         "const": "LENGTH"
-        },
-        "symbol": {
-         "const": "H"
-        },
-        "qualifier": {
-         "enum": [
-          "CONCENTRIC",
-          "ECCENTRIC"
-         ]
-        },
-        "sourceTable": {
-         "const": "Table 6.1-11"
-        }
-       }
-      }
-     },
-     {
-      "if": {
-       "properties": {
-        "fitting": {
-         "const": "STUB_END"
-        }
-       },
-       "required": [
-        "fitting"
-       ]
-      },
-      "then": {
-       "required": [
-        "barrelOdMaxMm",
-        "barrelOdMinMm",
-        "filletRmm",
-        "lapDiaGmm"
-       ],
-       "properties": {
-        "dimension": {
-         "const": "LENGTH"
-        },
-        "symbol": {
-         "const": "F"
-        },
-        "qualifier": {
-         "enum": [
-          "LONG_PATTERN",
-          "SHORT_PATTERN"
-         ]
-        },
-        "sourceTable": {
-         "const": "Table 6.1-9"
-        }
-       }
-      },
-      "else": {
-       "not": {
-        "anyOf": [
-         {
-          "required": [
-           "barrelOdMaxMm"
-          ]
-         },
-         {
-          "required": [
-           "barrelOdMinMm"
-          ]
-         },
-         {
-          "required": [
-           "filletRmm"
-          ]
-         },
-         {
-          "required": [
-           "lapDiaGmm"
-          ]
-         }
-        ]
-       }
-      }
-     },
-     {
-      "if": {
-       "properties": {
-        "fitting": {
-         "const": "ELBOW"
-        },
-        "dimension": {
-         "const": "CENTRE_TO_CENTRE"
-        }
-       },
-       "required": [
-        "fitting",
-        "dimension"
-       ]
-      },
-      "then": {
-       "required": [
-        "backToFaceKmm"
-       ],
-       "properties": {
-        "symbol": {
-         "const": "O"
-        },
-        "qualifier": {
-         "enum": [
-          "LONG_RADIUS_180",
-          "SHORT_RADIUS_180"
-         ]
-        },
-        "sourceTable": {
-         "enum": [
-          "Table 6.1-3",
-          "Table 6.1-5"
-         ]
-        }
-       }
-      },
-      "else": {
-       "not": {
+    "readOn": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "dimensions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
         "required": [
-         "backToFaceKmm"
+          "fitting",
+          "qualifier",
+          "nps",
+          "dn",
+          "odMm",
+          "dimension",
+          "symbol",
+          "mm",
+          "sourceTable"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "fitting": {
+            "enum": [
+              "ELBOW",
+              "CAP",
+              "TEE",
+              "REDUCER",
+              "STUB_END"
+            ]
+          },
+          "qualifier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nps": {
+            "type": "string"
+          },
+          "dn": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "odMm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "dimension": {
+            "enum": [
+              "CENTRE_TO_END",
+              "CENTRE_TO_CENTRE",
+              "LENGTH"
+            ]
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "mm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "sourceTable": {
+            "type": "string"
+          },
+          "limitingWallThicknessMm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "e1Mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "requiresManufacturerAgreement": {
+            "type": "boolean"
+          },
+          "branchCentreToEndMm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "branchSymbol": {
+            "type": "string"
+          },
+          "branchNps": {
+            "type": "string"
+          },
+          "branchDn": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "branchOdMm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "backToFaceKmm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "barrelOdMaxMm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "barrelOdMinMm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "filletRmm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "lapDiaGmm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "fitting": {
+                  "const": "CAP"
+                }
+              },
+              "required": [
+                "fitting"
+              ]
+            },
+            "then": {
+              "required": [
+                "limitingWallThicknessMm",
+                "e1Mm",
+                "requiresManufacturerAgreement"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "dn": {
+                        "maximum": 600
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "limitingWallThicknessMm": {
+                        "type": "number"
+                      },
+                      "e1Mm": {
+                        "type": "number"
+                      },
+                      "requiresManufacturerAgreement": {
+                        "const": false
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "limitingWallThicknessMm": {
+                        "type": "null"
+                      },
+                      "e1Mm": {
+                        "type": "null"
+                      },
+                      "requiresManufacturerAgreement": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "limitingWallThicknessMm"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "e1Mm"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "requiresManufacturerAgreement"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "fitting": {
+                  "const": "TEE"
+                }
+              },
+              "required": [
+                "fitting"
+              ]
+            },
+            "then": {
+              "required": [
+                "branchCentreToEndMm",
+                "branchSymbol"
+              ],
+              "properties": {
+                "dimension": {
+                  "const": "CENTRE_TO_END"
+                },
+                "symbol": {
+                  "const": "C"
+                },
+                "branchSymbol": {
+                  "const": "M"
+                },
+                "qualifier": {
+                  "enum": [
+                    "STRAIGHT",
+                    "EQUAL",
+                    "REDUCING"
+                  ]
+                },
+                "sourceTable": {
+                  "enum": [
+                    "Table 6.1-7",
+                    "Table 6.1-8"
+                  ]
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "qualifier": {
+                        "const": "REDUCING"
+                      }
+                    },
+                    "required": [
+                      "qualifier"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "branchNps",
+                      "branchDn",
+                      "branchOdMm"
+                    ],
+                    "properties": {
+                      "sourceTable": {
+                        "const": "Table 6.1-8"
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "sourceTable": {
+                        "const": "Table 6.1-7"
+                      }
+                    },
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "branchNps"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "branchDn"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "branchOdMm"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "branchCentreToEndMm"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "branchSymbol"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "fitting": {
+                  "const": "REDUCER"
+                }
+              },
+              "required": [
+                "fitting"
+              ]
+            },
+            "then": {
+              "properties": {
+                "dimension": {
+                  "const": "LENGTH"
+                },
+                "symbol": {
+                  "const": "H"
+                },
+                "qualifier": {
+                  "enum": [
+                    "CONCENTRIC",
+                    "ECCENTRIC"
+                  ]
+                },
+                "sourceTable": {
+                  "const": "Table 6.1-11"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "fitting": {
+                  "const": "STUB_END"
+                }
+              },
+              "required": [
+                "fitting"
+              ]
+            },
+            "then": {
+              "required": [
+                "barrelOdMaxMm",
+                "barrelOdMinMm",
+                "filletRmm",
+                "lapDiaGmm"
+              ],
+              "properties": {
+                "dimension": {
+                  "const": "LENGTH"
+                },
+                "symbol": {
+                  "const": "F"
+                },
+                "qualifier": {
+                  "enum": [
+                    "LONG_PATTERN",
+                    "SHORT_PATTERN"
+                  ]
+                },
+                "sourceTable": {
+                  "const": "Table 6.1-9"
+                }
+              }
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "barrelOdMaxMm"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "barrelOdMinMm"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "filletRmm"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "lapDiaGmm"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "fitting": {
+                  "const": "ELBOW"
+                },
+                "dimension": {
+                  "const": "CENTRE_TO_CENTRE"
+                }
+              },
+              "required": [
+                "fitting",
+                "dimension"
+              ]
+            },
+            "then": {
+              "required": [
+                "backToFaceKmm"
+              ],
+              "properties": {
+                "symbol": {
+                  "const": "O"
+                },
+                "qualifier": {
+                  "enum": [
+                    "LONG_RADIUS_180",
+                    "SHORT_RADIUS_180"
+                  ]
+                },
+                "sourceTable": {
+                  "enum": [
+                    "Table 6.1-3",
+                    "Table 6.1-5"
+                  ]
+                }
+              }
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "backToFaceKmm"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "fitting": {
+                  "const": "ELBOW"
+                }
+              },
+              "required": [
+                "fitting"
+              ]
+            },
+            "then": {
+              "properties": {
+                "qualifier": {
+                  "enum": [
+                    "LONG_RADIUS_90",
+                    "LONG_RADIUS_45",
+                    "SHORT_RADIUS_90",
+                    "LONG_RADIUS_180",
+                    "SHORT_RADIUS_180",
+                    "THREE_D_90",
+                    "THREE_D_45",
+                    "REDUCING"
+                  ]
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "qualifier": {
+                        "const": "REDUCING"
+                      }
+                    },
+                    "required": [
+                      "qualifier"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "branchNps",
+                      "branchDn",
+                      "branchOdMm"
+                    ],
+                    "properties": {
+                      "dimension": {
+                        "const": "CENTRE_TO_END"
+                      },
+                      "symbol": {
+                        "const": "A"
+                      },
+                      "sourceTable": {
+                        "const": "Table 6.1-2"
+                      }
+                    }
+                  },
+                  "else": {
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "branchNps"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "branchDn"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "branchOdMm"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
         ]
-       }
       }
-     },
-     {
-      "if": {
-       "properties": {
-        "fitting": {
-         "const": "ELBOW"
+    },
+    "notBuiltYet": {
+      "type": "object"
+    },
+    "sizeRange": {
+      "type": "object",
+      "required": [
+        "minNps",
+        "maxNps",
+        "sourceClause",
+        "outsideRangePolicy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "minNps": {
+          "const": 0.5
+        },
+        "maxNps": {
+          "const": 48
+        },
+        "sourceClause": {
+          "const": "1.1 General"
+        },
+        "outsideRangePolicy": {
+          "const": "PROJECT_SPEC_REQUIRED"
         }
-       },
-       "required": [
-        "fitting"
-       ]
-      },
-      "then": {
-       "properties": {
-        "qualifier": {
-         "enum": [
-          "LONG_RADIUS_90",
-          "LONG_RADIUS_45",
-          "SHORT_RADIUS_90",
-          "LONG_RADIUS_180",
-          "SHORT_RADIUS_180",
-          "THREE_D_90",
-          "THREE_D_45"
-         ]
-        }
-       }
       }
-     }
-    ]
-   }
-  },
-  "notBuiltYet": {
-   "type": "object"
-  },
-  "sizeRange": {
-   "type": "object",
-   "required": [
-    "minNps",
-    "maxNps",
-    "sourceClause",
-    "outsideRangePolicy"
-   ],
-   "additionalProperties": false,
-   "properties": {
-    "minNps": {
-     "const": 0.5
-    },
-    "maxNps": {
-     "const": 48
-    },
-    "sourceClause": {
-     "const": "1.1 General"
-    },
-    "outsideRangePolicy": {
-     "const": "PROJECT_SPEC_REQUIRED"
     }
-   }
   }
- }
 }
