@@ -52,6 +52,7 @@ REF_PACKS = {
     "allowable-stress": REF_DIR / "allowable-stress.ref.json",
     "fitting-dimensions": REF_DIR / "fitting-dimensions.ref.json",
     "forged-fitting-elbow-dimensions": REF_DIR / "forged-fitting-elbow-dimensions.ref.json",
+    "forged-fitting-dimensions": REF_DIR / "forged-fitting-dimensions.ref.json",
 }
 
 # Packs that must remain loadable even though the module is deferred.
