@@ -659,6 +659,39 @@ final class ComponentService
             return ['standard' => 'B16.9', 'qualifier' => $qualifier, 'classDesignation' => null, 'endType' => null];
         }
 
+        if (in_array($templateCode, ['COUPLING','UNION'], true)) {
+            if ($standard !== null && $standard !== 'B16.11') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($standard === 'B16.11') {
+                if ($classDesignation === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_required'),
+                    ]);
+                }
+                if ($endType === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_required'),
+                    ]);
+                }
+                if (! in_array($endType, ['SW','SC'], true)) {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                    ]);
+                }
+                $couplingQualifier = $qualifier === '' ? null : $qualifier;
+                return ['standard'=>'B16.11','qualifier'=>$couplingQualifier,'classDesignation'=>$classDesignation,'endType'=>$endType];
+            }
+            if ($qualifier !== '' || $classDesignation !== null || $endType !== null) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.fitting_qualifier_not_applicable'),
+                ]);
+            }
+            return ['standard'=>null,'qualifier'=>null,'classDesignation'=>null,'endType'=>null];
+        }
+
         if ($templateCode !== 'ELBOW') {
             if ($qualifier !== '' || $standard !== null || $classDesignation !== null || $endType !== null) {
                 throw ValidationException::withMessages([
@@ -676,6 +709,29 @@ final class ComponentService
         }
 
         if ($standard === 'B16.11') {
+            if ($qualifier === 'STREET') {
+                if ($classDesignation === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_required'),
+                    ]);
+                }
+                if ($endType === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_required'),
+                    ]);
+                }
+                if ($endType !== 'SC') {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                    ]);
+                }
+                if (! in_array($classDesignation, [3000,6000], true)) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                    ]);
+                }
+                return ['standard'=>'B16.11','qualifier'=>'STREET','classDesignation'=>$classDesignation,'endType'=>'SC'];
+            }
             if (! in_array($qualifier, ForgedFittingElbowGeometryProfile::SUPPORTED_ANGLES, true)) {
                 throw ValidationException::withMessages([
                     'fitting_qualifier' => __('epcc.component.b16_11_angle_required'),

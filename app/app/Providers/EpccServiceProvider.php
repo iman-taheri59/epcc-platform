@@ -8,6 +8,7 @@ use App\Services\PdfRenderer;
 use App\Services\StandardsPackRepository;
 use App\Support\Reference\FittingDimensions;
 use App\Support\Reference\FlangeRatingReference;
+use App\Support\Reference\ForgedFittingDimensions;
 use App\Support\Reference\ForgedFittingElbowDimensions;
 use App\Support\Reference\MaterialReference;
 use App\Support\Reference\PipeReference;
@@ -73,6 +74,16 @@ final class EpccServiceProvider extends ServiceProvider
         $this->app->singleton(
             ForgedFittingElbowDimensions::class,
             fn (): ForgedFittingElbowDimensions => new ForgedFittingElbowDimensions(
+                (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
+                $this->app->make(PipeReference::class),
+            ),
+        );
+
+        // Unified B16.11 pack (Tables 6.1-1..6.1-6, 168 rows SI) — street elbows,
+        // couplings, plugs/bushings in addition to the two elbows above.
+        $this->app->singleton(
+            ForgedFittingDimensions::class,
+            fn (): ForgedFittingDimensions => new ForgedFittingDimensions(
                 (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
                 $this->app->make(PipeReference::class),
             ),
