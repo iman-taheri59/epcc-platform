@@ -211,7 +211,7 @@ final class PipingClassController extends Controller
         try {
             $this->tenant->runAs(
                 $user->company_id,
-                fn () => $this->classes->addRule($project, $user, $klass, $data['rule_kind'], (int) $data['dn_from'], (int) $data['dn_to'], $value, $lang, $data['note_en'], $data['note_fa']),
+                fn () => $this->classes->addRule($project, $user, $klass, $data['rule_kind'], (int) $data['dn_from'], (int) $data['dn_to'], $value, $lang, $data['note_en'] ?? null, $data['note_fa'] ?? null),
                 $project->id,
             );
         } catch (ValidationException $e) {
@@ -264,12 +264,12 @@ final class PipingClassController extends Controller
                     (int) $data['header_from'], (int) $data['header_to'],
                     (int) $data['branch_from'], (int) $data['branch_to'],
                     $data['component_type'], $lang,
-                    $data['p2p_kind'] ?: null,
+                    ($data['p2p_kind'] ?? null) ?: null,
                     $data['reinforcement'],
-                    $data['pad_thickness'] !== null && $data['pad_thickness'] !== '' ? (float) $data['pad_thickness'] : null,
+                    ($data['pad_thickness'] ?? null) !== null && ($data['pad_thickness'] ?? null) !== '' ? (float) ($data['pad_thickness'] ?? null) : null,
                     $value,
                     null,
-                    isset($data['priority']) ? (int) $data['priority'] : 0,
+                    isset($data['priority']) && $data['priority'] !== null && $data['priority'] !== '' ? (int) $data['priority'] : 0,
                 ),
                 $project->id,
             );

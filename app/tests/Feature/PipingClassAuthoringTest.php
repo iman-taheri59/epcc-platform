@@ -57,7 +57,7 @@ final class PipingClassAuthoringTest extends TestCase
 
     private function otherUser(): User
     {
-        return $this->userByEmail('mohammadi@arvand.example');
+        return $this->userByEmail('hosseini@arvand.example');
     }
 
     public function test_piping_classes_index_is_reachable_and_shows_empty_state(): void
