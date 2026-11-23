@@ -54,7 +54,7 @@
 
 > **2026-11-22 — P-30 B16.9 butt-welding family CLOSED (reference + geometry):** all 11 Tables `6.1-1..11` now in `fitting-dimensions.ref.json` **v1.6.0 628 dims** primary-verified SHA `f254b756…052ab4` (`notBuiltYet []`): P-28 `v1.4.0 409` (tees), P-29 `v1.5.0 574` (returns 6.1-3/4, SR 6.1-5, 3D 6.1-6, stubs 6.1-9), P-30 `v1.6.0 628` (54 reducing elbows 6.1-2 A). Geometry `BW_ELBOW REDUCING` (`Table 6.1-2`), `BW_RETURN` (`K`), `3D`, `LAP_JOINT_STUB` with `ComponentPoseService`/`ComponentService` derivation per ADR-061; `validate_packs.py` `All 3+17 valid` (183 confirmed). See `B16-9-SOURCE-REVIEW-2026-09-28.md` and `HANDOFF` P-30. P-28 entry was intermediate.
 
-> **2026-11-22 — P-31 PMS Branch-Authoring scaffold (unstaged, P1 close-out):** Draft-only class register `GET/POST /projects/{code}/piping/classes` + detail `/{id}` with design basis (MPa/°C) + fluid category + rules (half-open `[from,to)` EXCLUDE gist, gap gate) + branch table (header×branch → type/P2P kind/PAD thickness+`pad_material`) + probe `branchFor` specificity-wins + `Publish` (gap + B16.5 flange + B31.3 §304.3.3 pad gates). `PipingClassController` 8 actions (`TenantContext::runAs`), `Navigation` `Piping classes (PMS)` (`qaqc`), `lang/en|fa/piping_class`, views inline `partials.shell`, `PipingClassAuthoringTest` 7 HTTP cases (gap/flange/pad/p2p/probe/RLS). `validate_packs` still `All 3+17 valid` (628). No full-suite/production claim; see `docs/P31-PMS-BRANCH-AUTHORING-PLAN.md` and `HANDOFF` P-31. P-30 is now `main@a565369` PR #12 12 checks.
+> **2026-11-23 — P-31 PMS Branch-Authoring MERGED (P1 CLOSED):** Draft-only class register `GET/POST /projects/{code}/piping/classes` + detail `/{id}` with design basis (MPa/°C) + fluid category + rules (half-open `[from,to)` EXCLUDE gist, gap gate) + branch table (header×branch → type/P2P kind/PAD thickness+`pad_material`) + probe `branchFor` specificity-wins + `Publish` (gap + B16.5 flange + B31.3 §304.3.3 pad gates). `PipingClassController` 8 actions (`TenantContext::runAs`), `Navigation` `Piping classes (PMS)` (`qaqc`), `lang/en|fa/piping_class`, views inline `partials.shell`, `PipingClassAuthoringTest` 7 HTTP cases (gap/flange/pad/p2p/probe/RLS). `validate_packs` `All 3+17 valid` (628) + **Laravel 2581 green CI #196 (12 checks)** — **Piping Roadmap Phase P1 CLOSED** (create/publish without SQL, branch specificity-wins via issued revision, pad/flange gates). See `docs/P31-PMS-BRANCH-AUTHORING-PLAN.md` and `HANDOFF` P-31. P-30 v1.6.0 628 remains CLOSED (`main@a565369` PR #12).
 
 # Piping Discipline Completion Roadmap — EPCC Platform
 
@@ -161,11 +161,18 @@ Outputs:
 
 ### Phase P1 — PMS and branch table
 
-> **Status: BACKEND/RULE RESOLUTION IMPLEMENTED; P1 is not declared complete.**
+> **Status: CLOSED — P-31 MERGED `main@e9c0366` PR #13 (2026-11-23).**
 > The class/rule model, publish gate, specificity resolver and branch-table
 > snapshot on fitted/P2P joints are implemented (ADR-008 §§9.1, 9.4–9.5; ADR-006
-> §14). There is no branch-rule authoring UI/seeder, and an ungoverned or
-> mismatching branch is reported rather than hard-blocked.
+> §14) and now with **authoring UI**: draft-only class register
+> `PipingClassController` 8 routes (`/projects/{code}/piping/classes`), design
+> basis + fluid category, rules (EXCLUDE half-open), branch table
+> (header×branch → type/P2P kind/PAD), probe `branchFor` specificity-wins,
+> `Publish` (gap + B16.5 flange + B31.3 §304.3.3 pad gates). Navigation `Piping
+> classes (PMS)` + views + `PipingClassAuthoringTest` 7 HTTP cases — **Laravel
+> 2581 green CI #196 (12 checks)** + `validate_packs` All 3+17 valid 628. An
+> ungoverned or mismatching branch remains **reported rather than hard-blocked**
+> by design.
 
 Based on ADR-008:
 
@@ -185,13 +192,16 @@ Based on ADR-008:
 vocabulary; resolve a branch rule by header × branch DN using the issued
 revision; persist the declared result/pad with a branch joint; preserve observed
 kind separately and expose a deviation; pass the targeted rule/joint tests.
-**Current result:** the data/service criteria are implemented; the authoring and
-reporting interface is not.
+**Current result: CLOSED (2026-11-23)** — create/publish without SQL via the
+draft-only register, branch resolved by header×branch DN via the issued revision
+(probe `branchFor` specificity-wins + snapshot on fitted/P2P joints), declared
+result/pad persisted, deviation reported not hard-blocked (by design), targeted
+`PipingClassAuthoringTest` 7 cases green (gap/flange/pad/p2p/probe/RLS).
 
-**Deliberately not built:** a PipingClass/branch-rule Filament UI or seeder,
-CDE/PMS document/revision lifecycle, hard refusal on a branch deviation,
-PCF-to-model application, or a general-purpose component importer. P1 remains
-open until its full operational acceptance is met.
+**Deliberately not built:** CDE/PMS document/revision lifecycle, hard refusal on
+a branch deviation, PCF-to-model application, or a general-purpose component
+importer. The PipingClass/branch-rule authoring UI itself is now **BUILT** (this
+phase); it does not imply a generic importer or document lifecycle.
 
 Value: stops incorrect data before it reaches the field.
 
