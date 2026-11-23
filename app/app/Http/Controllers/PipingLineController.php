@@ -180,7 +180,7 @@ final class PipingLineController extends Controller
         [$lines, $packs, $subsystems] = $this->tenant->runAs(
             $user->company_id,
             fn (): array => [
-                PipingLine::with(['subsystem', 'pipingClass', 'testPack', 'pmsSnapshot.documentRevision.document'])
+                PipingLine::with(['subsystem', 'pipingClass', 'testPack', 'pmsSnapshot.documentRevision.document', 'fromNozzle.equipment', 'toNozzle.equipment'])
                     ->orderBy('line_number')
                     ->get(),
                 PipingTestPack::with('subsystem')

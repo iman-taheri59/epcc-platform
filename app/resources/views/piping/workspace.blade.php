@@ -31,6 +31,8 @@
         'derived' => ['fa' => 'این صفحه از داده‌های واقعی پروژه ساخته می‌شود؛ تست‌پک‌ها اکنون موجودیت واقعی پروژه هستند.', 'en' => 'This page is derived from project data; test packs are now real project records.'],
         'pack' => ['fa' => 'تست‌پک', 'en' => 'Test pack'],
         'no_pack' => ['fa' => 'بدون تست‌پک', 'en' => 'No test pack'],
+        'from' => ['fa' => 'از', 'en' => 'From'],
+        'to' => ['fa' => 'تا', 'en' => 'To'],
         'assign_pack' => ['fa' => 'انتساب', 'en' => 'Assign'],
         'new_pack' => ['fa' => 'تست‌پک جدید', 'en' => 'New test pack'],
         'code' => ['fa' => 'کد', 'en' => 'Code'],
@@ -93,7 +95,7 @@
     <div class="empty">{{ $L('empty') }}</div>
   @else
   <table class="task-table" data-tt>
-    <thead><tr><th data-sort="text">{{ $L('line') }}</th><th data-sort="text" data-facet>{{ $L('subsystem') }}</th><th data-sort="text" data-facet>{{ $L('pack') }}</th><th data-sort="text" data-facet>{{ $L('state') }}</th><th>{{ $L('afc_docs') }}</th><th data-sort="num">{{ $L('fitup') }}</th><th>{{ $L('actions') }}</th></tr></thead>
+    <thead><tr><th data-sort="text">{{ $L('line') }}</th><th data-sort="text" data-facet>{{ $L('subsystem') }}</th><th data-sort="text">{{ $L('from') }}</th><th data-sort="text">{{ $L('to') }}</th><th data-sort="text" data-facet>{{ $L('pack') }}</th><th data-sort="text" data-facet>{{ $L('state') }}</th><th>{{ $L('afc_docs') }}</th><th data-sort="num">{{ $L('fitup') }}</th><th>{{ $L('actions') }}</th></tr></thead>
     <tbody>
     @php $shown = 0; @endphp
     @foreach($rows->sortByDesc('is_blocked') as $row)
@@ -119,6 +121,8 @@
           @endif
         </td>
         <td data-label="{{ $L('subsystem') }}">{{ $line->subsystem?->code ?? '—' }}</td>
+        <td data-label="{{ $L('from') }}" class="mono" style="font-size:11px;">@if($line->fromNozzle)<span title="{{ $line->fromNozzle->equipment->tag_number }}">{{ $line->fromNozzle->equipment->tag_number }}:{{ $line->fromNozzle->tag }}</span>@elseif($line->from_ref)<span title="{{ $line->from_ref }}">{{ \Illuminate\Support\Str::limit($line->from_ref, 14) }}</span>@else<span class="muted">—</span>@endif</td>
+        <td data-label="{{ $L('to') }}" class="mono" style="font-size:11px;">@if($line->toNozzle)<span title="{{ $line->toNozzle->equipment->tag_number }}">{{ $line->toNozzle->equipment->tag_number }}:{{ $line->toNozzle->tag }}</span>@elseif($line->to_ref)<span title="{{ $line->to_ref }}">{{ \Illuminate\Support\Str::limit($line->to_ref, 14) }}</span>@else<span class="muted">—</span>@endif</td>
         <td data-label="{{ $L('pack') }}">{{ $line->testPack?->code ?? $L('no_pack') }}</td>
         <td data-label="{{ $L('state') }}"><span class="pill">{{ $fa ? $label['fa'] : $label['en'] }}</span></td>
         <td data-label="{{ $L('afc_docs') }}">
@@ -143,7 +147,7 @@
         </td>
       </tr>
     @endforeach
-    @if($shown === 0)<tr><td colspan="7" class="empty">{{ $L('no_blockers') }}</td></tr>@endif
+    @if($shown === 0)<tr><td colspan="9" class="empty">{{ $L('no_blockers') }}</td></tr>@endif
     </tbody>
   </table>
   @endif

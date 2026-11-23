@@ -307,7 +307,7 @@
         </td>
       </tr>
     @empty
-      <tr><td colspan="7" class="empty">{{ $L('empty') }}</td></tr>
+      <tr><td colspan="11" class="empty">{{ $L('empty') }}</td></tr>
     @endforelse
     </tbody>
   </table>
