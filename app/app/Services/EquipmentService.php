@@ -106,6 +106,14 @@ final class EquipmentService
         return array_map(static function (object $r): array {
             $spare = (bool) $r->is_spare;
 
+            // P2 — rating/facing on a connected nozzle is a human-verification
+            // WARNING, not a refusal. Ports do not store rating/facing, so we
+            // cannot compare both sides automatically; we surface that the
+            // nozzle carries a rating/facing and the joint should be verified
+            // rather than silently assuming the flange matches.
+            $ratingWarning = $r->connected_line !== null && $r->rating !== null;
+            $facingWarning = $r->connected_line !== null && $r->facing !== null && $r->rating !== null;
+
             return [
                 'id' => $r->id,
                 'tag' => $r->tag,
@@ -120,6 +128,8 @@ final class EquipmentService
                 // Derived, never stored: an open end is unconnected AND not a
                 // capped spare. Nothing writes this down.
                 'is_open_end' => $r->connected_line === null && ! $spare,
+                'rating_warning' => $ratingWarning,
+                'facing_warning' => $facingWarning,
             ];
         }, $rows);
     }

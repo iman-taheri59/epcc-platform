@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Document;
+use App\Models\EquipmentNozzle;
 use App\Models\LineDocument;
 use App\Models\PipingClass;
 use App\Models\PipingLine;
@@ -98,7 +99,7 @@ final class PipingLineService
                 'pms_class_snapshot_id' => $snapshotId,
                 'coating_code' => $attributes['coating_code'] ?? null,
                 'release_state' => LineReleaseState::DRAFT,
-            ] + $this->designAttributes($attributes));
+            ] + $this->designAttributes($attributes) + $this->endpointAttributes($project, $attributes));
         });
     }
 
@@ -157,7 +158,7 @@ final class PipingLineService
                 'pms_class_snapshot_id' => $snapshotId,
                 'coating_code' => $attributes['coating_code'] ?? $parsed->token('coating'),
                 'release_state' => LineReleaseState::DRAFT,
-            ] + $this->designAttributes($attributes));
+            ] + $this->designAttributes($attributes) + $this->endpointAttributes($project, $attributes));
         });
     }
 
@@ -554,6 +555,118 @@ final class PipingLineService
             'subsystem' => array_values(array_map(strval(...), $subsystems)),
             'coating' => array_values(array_map(strval(...), (array) $config->coatings)),
         ];
+    }
+
+    /**
+     * Options for the From/To nozzle selectors — grouped by equipment.
+     *
+     * @return array<int, array{equipment: \App\Models\Equipment, nozzles: \Illuminate\Support\Collection}>
+     */
+    public function nozzleOptions(Project $project): array
+    {
+        $equipment = \App\Models\Equipment::where('project_id', $project->id)
+            ->with(['nozzles' => fn ($q) => $q->orderBy('tag')])
+            ->orderBy('tag_number')
+            ->get();
+
+        return $equipment
+            ->map(fn ($eq) => ['equipment' => $eq, 'nozzles' => $eq->nozzles])
+            ->filter(fn ($g) => $g['nozzles']->isNotEmpty())
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Change a line's endpoints — either a real nozzle FK or free text.
+     *
+     * A nozzle FK clears the corresponding free-text *_ref so the two cannot
+     * diverge. A nozzle belongs to the same project as the line; a line may
+     * not start and end at the same nozzle.
+     *
+     * @param array<string, mixed> $attributes  expects from_nozzle_id / to_nozzle_id / from_ref / to_ref
+     */
+    public function updateEndpoints(PipingLine $line, User $actor, array $attributes): PipingLine
+    {
+        $project = Project::query()->findOrFail($line->project_id);
+        $this->archives->assertWritable($project);
+
+        if ($line->release_state === LineReleaseState::RELEASED) {
+            throw ValidationException::withMessages([
+                'release_state' => __('epcc.line.released_not_editable'),
+            ]);
+        }
+
+        $endpoints = $this->endpointAttributes($project, $attributes);
+
+        if ($endpoints === []) {
+            return $line;
+        }
+
+        $line->forceFill($endpoints)->save();
+
+        return $line->refresh();
+    }
+
+    /** @return array<string, mixed> */
+    private function endpointAttributes(Project $project, array $attributes): array
+    {
+        $out = [];
+
+        $fromNozzle = $this->resolveNozzle($project, $attributes['from_nozzle_id'] ?? null, 'from_nozzle_id');
+        $toNozzle = $this->resolveNozzle($project, $attributes['to_nozzle_id'] ?? null, 'to_nozzle_id');
+
+        if ($fromNozzle !== null && $toNozzle !== null && $fromNozzle->id === $toNozzle->id) {
+            throw ValidationException::withMessages([
+                'to_nozzle_id' => __('epcc.line.same_nozzle'),
+            ]);
+        }
+
+        if (array_key_exists('from_nozzle_id', $attributes)) {
+            $out['from_nozzle_id'] = $fromNozzle?->id;
+            if ($fromNozzle !== null) {
+                $out['from_ref'] = null;
+            } elseif (array_key_exists('from_ref', $attributes)) {
+                $out['from_ref'] = $attributes['from_ref'] !== '' ? (string) $attributes['from_ref'] : null;
+            }
+        } elseif (array_key_exists('from_ref', $attributes)) {
+            $out['from_ref'] = $attributes['from_ref'] !== '' ? (string) $attributes['from_ref'] : null;
+        }
+
+        if (array_key_exists('to_nozzle_id', $attributes)) {
+            $out['to_nozzle_id'] = $toNozzle?->id;
+            if ($toNozzle !== null) {
+                $out['to_ref'] = null;
+            } elseif (array_key_exists('to_ref', $attributes)) {
+                $out['to_ref'] = $attributes['to_ref'] !== '' ? (string) $attributes['to_ref'] : null;
+            }
+        } elseif (array_key_exists('to_ref', $attributes)) {
+            $out['to_ref'] = $attributes['to_ref'] !== '' ? (string) $attributes['to_ref'] : null;
+        }
+
+        // Also accept freetext when nozzle keys are absent but ref keys present
+        // (already handled above). If neither nozzle nor ref key was supplied,
+        // leave the line untouched.
+
+        return $out;
+    }
+
+    private function resolveNozzle(Project $project, mixed $raw, string $field): ?EquipmentNozzle
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        $id = (string) $raw;
+
+        $nozzle = EquipmentNozzle::where('id', $id)->first();
+
+        if ($nozzle === null || (string) $nozzle->project_id !== (string) $project->id) {
+            throw ValidationException::withMessages([
+                $field => __('epcc.line.nozzle_not_found'),
+            ]);
+        }
+
+        return $nozzle;
     }
 
     /** @param array<string, mixed> $attributes */
