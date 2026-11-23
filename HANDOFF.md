@@ -5160,3 +5160,22 @@ Branch: `p30-reducing-elbows` still **3 commits ahead of `origin/main@5ae51ec`**
 **Not claimed:** no binary `*.ctpl/*.pcat` stored in git, no geometry mutation from upload, no new RLS/migration. All remains **unstaged** (`git status` shows `M` + `??`) until owner approves commit.
 
 
+
+## 2026-11-22 — P-30 merged (a565369, PR #12, 12 checks) + P-31 PMS Branch-Authoring scaffold (unstaged)
+
+**P-30 merged:** `p30-reducing-elbows@52cf8e7` (5 commits: 77f4162 + 516dcf0 + 1effd4e + a0575b7 + 52cf8e7) merged as `main@a565369` via PR #12 — `12 checks passed` (CI #192 green after fix `base_path('../standards-packs')` + `Tests\TestCase` for `Plant3dCatalogServiceTest`). The 2-error red CI #191 (`Container::basePath`) was fixed in 52cf8e7. Branch `p31-pms-branch-authoring` created from `main@a565369`.
+
+**P-31 scope (owner chose `p1_pms_ui`):** close Piping Roadmap Phase P1 — PMS authoring UI (no SQL). Backend already exists: `PipingClass/Rule/BranchRule` + `PipingClassService` (EXCLUDE gist overlap per kind, gap publish gate, `validateFlangeRatings` B16.5-2025, `validateBranchPads` B31.3 §304.3.3 via `BranchConnectionPadGate`, `ruleFor/branchFor` specificity-wins). No authoring UI/seeder existed — reported not blocked.
+
+**Scaffold delivered unstaged on `p31`:**
+* `docs/P31-PMS-BRANCH-AUTHORING-PLAN.md` (12K) — inventory, target, risks, acceptance.
+* `app/app/Http/Controllers/PipingClassController.php` — 8 actions: `index/show/store` (class), `updateDesignBasis/updateFluidService`, `storeRule/storeBranchRule`, `publish` — all `TenantContext::runAs` + `company_id === owner_company_id && !archived && !isPublished` gate, re-throwing `ValidationException` bilingual messages, no duplicated EXCLUDE/gap/pad logic.
+* `app/lang/en|fa/piping_class.php` — Draft-only subtitle, half-open `[from,to)` note, probe hint.
+* `app/resources/views/piping/classes/index.blade.php` — register table (code/state/dn_span/design basis) + DRAFT-only create form; `show.blade.php` — design basis + fluid category editors, rules table + `value_json` form, branch table + `priority` + `pad_material` JSON, probe `DNₕ×DN_b → winner` via live `branchFor`, Publish checklist + button (runs gap/flange/pad gates).
+* `app/app/Support/Navigation.php` — adds `project.piping-classes` (`qaqc`, `/projects/{code}/piping/classes`) between Piping register and Equipment (core-available when `qaqc` entitled).
+* `app/routes/web.php` — 8 routes under `auth+tenant` `piping.classes.*` (index/store/show/design-basis/fluid-service/rules/branch-rules/publish, `whereUuid` on classId).
+
+**Why this is the correct next slice:** ROADMAP §5.1 + §8.3 — P1 must be authorable before PCF import (P7) imports wrong data faster; equipment/nozzles (P2) needs stable PMS classes. See `P31-PLAN` §4.
+
+**Not yet done / not claimed:** no `PipingClassAuthoringTest` Feature suite, no HANDOFF/IMPROVEMENT/PIPING-ROADMAP bump to `P-31 OPEN/BUILT`, no tag `v1.6.0-b16.9-family-closed`, no branch cleanup. `validate_packs.py` stays `All 3+17 valid` (628, packs unchanged). `php -l` unavailable in sandbox (relies on CI). All remains `M/ ??` unstaged per `unstaged ادامه بده`.
+

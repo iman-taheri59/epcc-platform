@@ -25,6 +25,7 @@ use App\Http\Controllers\PipingReceiptAccessController;
 use App\Http\Controllers\PipingReceivingReviewController;
 use App\Http\Controllers\PipingTraceabilityController;
 use App\Http\Controllers\PmsRevisionDraftController;
+use App\Http\Controllers\PipingClassController;
 use App\Http\Controllers\ProjectFittingDefinitionController;
 use App\Http\Controllers\Plant3dCatalogController;
 use App\Http\Controllers\ProjectSetupController;
@@ -116,6 +117,16 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::post('/projects/{projectCode}/piping/project-fittings/{definitionId}/submit', [ProjectFittingDefinitionController::class, 'submit'])->name('piping.project-fittings.submit');
     Route::post('/projects/{projectCode}/piping/project-fittings/{definitionId}/decide', [ProjectFittingDefinitionController::class, 'decide'])->name('piping.project-fittings.decide');
     Route::post('/projects/{projectCode}/piping/project-fittings/{definitionId}/correct', [ProjectFittingDefinitionController::class, 'correct'])->name('piping.project-fittings.correct');
+
+    // P-31 PMS authoring UI — Draft-only class register, gap/overlap gate is DB + service (ADR-008).
+    Route::get('/projects/{projectCode}/piping/classes', [PipingClassController::class, 'index'])->name('piping.classes.index');
+    Route::post('/projects/{projectCode}/piping/classes', [PipingClassController::class, 'store'])->name('piping.classes.store');
+    Route::get('/projects/{projectCode}/piping/classes/{classId}', [PipingClassController::class, 'show'])->whereUuid('classId')->name('piping.classes.show');
+    Route::post('/projects/{projectCode}/piping/classes/{classId}/design-basis', [PipingClassController::class, 'updateDesignBasis'])->whereUuid('classId')->name('piping.classes.design-basis');
+    Route::post('/projects/{projectCode}/piping/classes/{classId}/fluid-service', [PipingClassController::class, 'updateFluidService'])->whereUuid('classId')->name('piping.classes.fluid-service');
+    Route::post('/projects/{projectCode}/piping/classes/{classId}/rules', [PipingClassController::class, 'storeRule'])->whereUuid('classId')->name('piping.classes.rules.store');
+    Route::post('/projects/{projectCode}/piping/classes/{classId}/branch-rules', [PipingClassController::class, 'storeBranchRule'])->whereUuid('classId')->name('piping.classes.branch-rules.store');
+    Route::post('/projects/{projectCode}/piping/classes/{classId}/publish', [PipingClassController::class, 'publish'])->whereUuid('classId')->name('piping.classes.publish');
 
     // Unit preferences (ADR-014). Declared before {lineId} routes for the same
     // reason config is: a literal segment must not be eaten as an id.

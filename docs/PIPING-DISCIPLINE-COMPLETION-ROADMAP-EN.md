@@ -54,6 +54,8 @@
 
 > **2026-11-22 — P-30 B16.9 butt-welding family CLOSED (reference + geometry):** all 11 Tables `6.1-1..11` now in `fitting-dimensions.ref.json` **v1.6.0 628 dims** primary-verified SHA `f254b756…052ab4` (`notBuiltYet []`): P-28 `v1.4.0 409` (tees), P-29 `v1.5.0 574` (returns 6.1-3/4, SR 6.1-5, 3D 6.1-6, stubs 6.1-9), P-30 `v1.6.0 628` (54 reducing elbows 6.1-2 A). Geometry `BW_ELBOW REDUCING` (`Table 6.1-2`), `BW_RETURN` (`K`), `3D`, `LAP_JOINT_STUB` with `ComponentPoseService`/`ComponentService` derivation per ADR-061; `validate_packs.py` `All 3+17 valid` (183 confirmed). See `B16-9-SOURCE-REVIEW-2026-09-28.md` and `HANDOFF` P-30. P-28 entry was intermediate.
 
+> **2026-11-22 — P-31 PMS Branch-Authoring scaffold (unstaged, P1 close-out):** Draft-only class register `GET/POST /projects/{code}/piping/classes` + detail `/{id}` with design basis (MPa/°C) + fluid category + rules (half-open `[from,to)` EXCLUDE gist, gap gate) + branch table (header×branch → type/P2P kind/PAD thickness+`pad_material`) + probe `branchFor` specificity-wins + `Publish` (gap + B16.5 flange + B31.3 §304.3.3 pad gates). `PipingClassController` 8 actions (`TenantContext::runAs`), `Navigation` `Piping classes (PMS)` (`qaqc`), `lang/en|fa/piping_class`, views inline `partials.shell`, `PipingClassAuthoringTest` 7 HTTP cases (gap/flange/pad/p2p/probe/RLS). `validate_packs` still `All 3+17 valid` (628). No full-suite/production claim; see `docs/P31-PMS-BRANCH-AUTHORING-PLAN.md` and `HANDOFF` P-31. P-30 is now `main@a565369` PR #12 12 checks.
+
 # Piping Discipline Completion Roadmap — EPCC Platform
 
 Date: **2026-10-05**
