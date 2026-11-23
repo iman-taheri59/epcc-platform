@@ -333,7 +333,8 @@ final class PipingLineEquipmentEndpointTest extends TestCase
     {
         $project = $this->project();
         $owner = $this->owner();
-        ['equipment' => $eq, 'nozzle' => $nozzle] = $this->equipmentWithNozzle('V-105', 'N-1', ['rating' => 'CL300', 'facing' => 'RF']);
+        // Weldable BW nozzle so pipe BW (default) can weld to it; FL to FL would also work but BW keeps pipe default.
+        ['equipment' => $eq, 'nozzle' => $nozzle] = $this->equipmentWithNozzle('V-105', 'N-1', ['end_type' => 'BW', 'rating' => 'CL300', 'facing' => 'RF']);
 
         // Weld a pipe to the nozzle via JointService (the real path).
         $line = $this->tenant->runAs($owner->company_id, function () use ($project, $owner): PipingLine {
@@ -354,8 +355,7 @@ final class PipingLineEquipmentEndpointTest extends TestCase
 
         $this->tenant->runAs($owner->company_id, function () use ($owner, $line, $nozzle): void {
             \Illuminate\Support\Facades\DB::select("SELECT set_config('epcc.result_actor_id', ?, true)", [$owner->id]);
-            // Pipe with FL ends to match the FL nozzle (BW to FL is INVALID per PortCompatibility).
-            $pipePort = app(\App\Services\ComponentService::class)->place($line, $owner, 'PIPE', ['end_type' => 'FL'])->ports->first()->id;
+            $pipePort = app(\App\Services\ComponentService::class)->place($line, $owner, 'PIPE')->ports->first()->id;
             $nozzlePort = DB::table('ports')->where('nozzle_id', $nozzle->id)->value('id');
             app(\App\Services\JointService::class)->join(
                 \App\Models\Port::query()->findOrFail($pipePort),
