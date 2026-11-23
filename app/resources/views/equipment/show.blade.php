@@ -101,6 +101,9 @@
               <td>
                 @if($row['connected_line'] !== null)
                   <span class="mono">{{ $row['connected_line'] }}</span>
+                  @if($row['rating_warning'] ?? false)
+                    <span class="pill" style="color:#f59e0b;border-color:#f59e0b;" title="{{ $lang === 'fa' ? 'کلاس/رتبهٔ فلنج را با مدرک تجهیز مطابقت دهید' : 'Verify flange rating against equipment datasheet' }}">⚠ {{ $row['rating'] ?? '' }} {{ $row['facing'] ?? '' }}</span>
+                  @endif
                 @elseif($row['is_open_end'])
                   <span class="pill open">{{ __('equipment.unconnected') }}</span>
                 @else

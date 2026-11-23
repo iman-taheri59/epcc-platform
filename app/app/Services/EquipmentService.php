@@ -106,6 +106,14 @@ final class EquipmentService
         return array_map(static function (object $r): array {
             $spare = (bool) $r->is_spare;
 
+            // P2 — rating/facing on a connected nozzle is a human-verification
+            // WARNING, not a refusal. Ports do not store rating/facing, so we
+            // cannot compare both sides automatically; we surface that the
+            // nozzle carries a rating/facing and the joint should be verified
+            // rather than silently assuming the flange matches.
+            $ratingWarning = $r->connected_line !== null && $r->rating !== null;
+            $facingWarning = $r->connected_line !== null && $r->facing !== null && $r->rating !== null;
+
             return [
                 'id' => $r->id,
                 'tag' => $r->tag,
@@ -120,6 +128,8 @@ final class EquipmentService
                 // Derived, never stored: an open end is unconnected AND not a
                 // capped spare. Nothing writes this down.
                 'is_open_end' => $r->connected_line === null && ! $spare,
+                'rating_warning' => $ratingWarning,
+                'facing_warning' => $facingWarning,
             ];
         }, $rows);
     }
@@ -152,7 +162,7 @@ final class EquipmentService
             Equipment::where('project_id', $project->id)->whereKey($equipmentId)->firstOrFail();
 
             $data = Validator::make($input, [
-                'tag' => ['required', 'string', 'min:2', 'max:32'],
+                'tag' => ['required', 'string', 'min:2', 'max:32', 'regex:/^[A-Z0-9][A-Z0-9\-\.]*[A-Z0-9]$/'],
                 'nozzle_type' => ['required', 'in:'.implode(',', self::NOZZLE_TYPES)],
                 'nps_label' => ['nullable', 'string', 'max:16'],
                 'nps_decimal' => ['nullable', 'numeric', 'min:0'],
@@ -164,7 +174,7 @@ final class EquipmentService
                 'is_spare' => ['nullable', 'boolean'],
             ])->validate();
 
-            $data['tag'] = trim($data['tag']);
+            $data['tag'] = strtoupper(trim($data['tag']));
 
             $nozzle = EquipmentNozzle::create($data + [
                 'id' => (string) Str::uuid(),
@@ -266,16 +276,20 @@ final class EquipmentService
     /** @param  array<string, mixed>  $input  @return array<string, mixed> */
     private function validated(Project $project, array $input): array
     {
-        // Trim BEFORE required/min validation: an all-whitespace value must
-        // produce a field error, never a database CHECK error.
+        // Trim + upper-case BEFORE validation: tags from P&ID may arrive lower
+        // case, and the pattern is upper-case by convention. Forgiving here
+        // is cheaper than rejecting "v-101" when the engineer meant V-101.
         foreach (['tag_number', 'name_en', 'name_fa'] as $key) {
             if (isset($input[$key]) && is_string($input[$key])) {
                 $input[$key] = trim($input[$key]);
             }
         }
+        if (isset($input['tag_number']) && is_string($input['tag_number'])) {
+            $input['tag_number'] = strtoupper($input['tag_number']);
+        }
 
         $data = Validator::make($input, [
-            'tag_number' => ['required', 'string', 'min:2', 'max:64'],
+            'tag_number' => ['required', 'string', 'min:2', 'max:64', 'regex:/^[A-Z0-9][A-Z0-9\-\.]*[A-Z0-9]$/'],
             'equipment_type' => ['required', 'in:'.implode(',', self::TYPES)],
             'name_en' => ['required', 'string', 'min:2', 'max:200'],
             'name_fa' => ['required', 'string', 'min:2', 'max:200'],

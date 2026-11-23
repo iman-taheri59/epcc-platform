@@ -58,7 +58,7 @@ final class PipingLineController extends Controller
         [$rows, $subsystems, $classes, $stats] = $this->tenant->runAs(
             $user->company_id,
             function () use ($project): array {
-                $lines = PipingLine::with(['subsystem', 'pipingClass', 'pmsSnapshot.documentRevision.document'])
+                $lines = PipingLine::with(['subsystem', 'pipingClass', 'pmsSnapshot.documentRevision.document', 'fromNozzle.equipment', 'toNozzle.equipment'])
                     ->orderBy('line_number')
                     ->get();
 
@@ -133,6 +133,12 @@ final class PipingLineController extends Controller
             $project->id,
         );
 
+        $nozzleGroups = $this->tenant->runAs(
+            $user->company_id,
+            fn (): array => $this->lines->nozzleOptions($project),
+            $project->id,
+        );
+
         return view('piping.index', [
             'lang' => $lang,
             'dir' => $lang === 'fa' ? 'rtl' : 'ltr',
@@ -154,6 +160,7 @@ final class PipingLineController extends Controller
             'displayUnits' => $this->unitPrefs->displayUnits($project, $user),
             'unitMenu' => $this->unitMenu($lang),
             'unitsLocked' => $user->company_id !== $project->owner_company_id,
+            'nozzleGroups' => $nozzleGroups,
         ]);
     }
 
@@ -173,7 +180,7 @@ final class PipingLineController extends Controller
         [$lines, $packs, $subsystems] = $this->tenant->runAs(
             $user->company_id,
             fn (): array => [
-                PipingLine::with(['subsystem', 'pipingClass', 'testPack', 'pmsSnapshot.documentRevision.document'])
+                PipingLine::with(['subsystem', 'pipingClass', 'testPack', 'pmsSnapshot.documentRevision.document', 'fromNozzle.equipment', 'toNozzle.equipment'])
                     ->orderBy('line_number')
                     ->get(),
                 PipingTestPack::with('subsystem')
@@ -358,6 +365,8 @@ final class PipingLineController extends Controller
             'line_number' => ['nullable', 'string', 'max:128'],
             'from_ref' => ['nullable', 'string', 'max:255'],
             'to_ref' => ['nullable', 'string', 'max:255'],
+            'from_nozzle_id' => ['nullable', 'uuid'],
+            'to_nozzle_id' => ['nullable', 'uuid'],
 
             // Design conditions. The unit travels WITH the value: a pressure
             // without its unit is not a pressure, and the service refuses to
@@ -407,6 +416,35 @@ final class PipingLineController extends Controller
         }
 
         return redirect($this->backTo($projectCode, $lang, $request));
+    }
+
+    /** Update a line's endpoints — nozzle FK or free text (ADR-010 P2). */
+    public function updateEndpoints(Request $request, string $projectCode, string $lineId): RedirectResponse
+    {
+        $lang = $this->lang($request);
+        $user = $request->user();
+        $project = $this->resolveProject($user, $projectCode);
+
+        $data = $request->validate([
+            'from_nozzle_id' => ['nullable', 'uuid'],
+            'to_nozzle_id' => ['nullable', 'uuid'],
+            'from_ref' => ['nullable', 'string', 'max:255'],
+            'to_ref' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $this->tenant->runAs($user->company_id, function () use ($data, $lineId, $user): void {
+                $line = PipingLine::findOrFail($lineId);
+                $this->lines->updateEndpoints($line, $user, $data);
+            }, $project->id);
+        } catch (ValidationException $e) {
+            return redirect($this->backTo($projectCode, $lang, $request))
+                ->withInput()
+                ->withErrors($e->errors());
+        }
+
+        return redirect($this->backTo($projectCode, $lang, $request))
+            ->with('status', __('epcc.line.endpoints_updated'));
     }
 
     /** Confirm AFC, release, or pull a line back to draft. */

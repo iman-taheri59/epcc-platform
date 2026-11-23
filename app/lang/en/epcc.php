@@ -410,6 +410,9 @@ return [
         'confirm_afc' => 'Confirm AFC',
         'release' => 'Release for construction',
         'revert' => 'Return to draft',
+        'same_nozzle' => 'A line cannot start and end at the same nozzle.',
+        'nozzle_not_found' => 'That nozzle does not belong to this project.',
+        'endpoints_updated' => 'Line endpoints updated.',
     ],
 
     'panel' => [

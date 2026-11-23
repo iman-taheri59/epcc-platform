@@ -106,6 +106,7 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::post('/projects/{projectCode}/piping/{lineId}/transition', [PipingLineController::class, 'transition'])->name('piping.transition');
     Route::post('/projects/{projectCode}/piping/{lineId}/evidence', [PipingLineController::class, 'attach'])->name('piping.evidence');
     Route::post('/projects/{projectCode}/piping/{lineId}/test-pack', [PipingLineController::class, 'assignTestPack'])->name('piping.test-packs.assign');
+    Route::post('/projects/{projectCode}/piping/{lineId}/endpoints', [PipingLineController::class, 'updateEndpoints'])->whereUuid('lineId')->name('piping.endpoints');
 
     Route::post('/projects/{projectCode}/piping/{lineId}/evidence/{linkId}/detach', [PipingLineController::class, 'detach'])->name('piping.evidence.detach');
 

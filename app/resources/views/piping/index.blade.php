@@ -43,6 +43,14 @@
         'dp'      => ['fa' => 'فشار طراحی', 'en' => 'Design pressure'],
         'dt'      => ['fa' => 'دمای طراحی', 'en' => 'Design temperature'],
         'tp'      => ['fa' => 'فشار تست', 'en' => 'Test pressure'],
+        'from'    => ['fa' => 'از', 'en' => 'From'],
+        'to'      => ['fa' => 'تا', 'en' => 'To'],
+        'from_nozzle' => ['fa' => 'نازل مبدأ', 'en' => 'From nozzle'],
+        'to_nozzle' => ['fa' => 'نازل مقصد', 'en' => 'To nozzle'],
+        'from_ref' => ['fa' => 'مبدأ (متن آزاد)', 'en' => 'From (free text)'],
+        'to_ref' => ['fa' => 'مقصد (متن آزاد)', 'en' => 'To (free text)'],
+        'endpoint_help' => ['fa' => 'نازل را انتخاب کنید یا متن آزاد بنویسید؛ نازل در اولویت است.', 'en' => 'Pick a nozzle or use free text; nozzle wins.'],
+        'endpoints' => ['fa' => 'اتصالات خط', 'en' => 'Line endpoints'],
         'cond'    => ['fa' => 'شرایط طراحی', 'en' => 'Design conditions'],
         'units'   => ['fa' => 'واحدها', 'en' => 'Units'],
         'unitsave'=> ['fa' => 'ذخیرهٔ واحدها', 'en' => 'Save units'],
@@ -140,6 +148,8 @@
         <th data-sort="text" data-facet>{{ $L('subsys') }}</th>
         <th data-sort="text">{{ $L('size') }}</th>
         <th data-sort="text" data-facet>{{ $L('class') }}</th>
+        <th data-sort="text">{{ $L('from') }}</th>
+        <th data-sort="text">{{ $L('to') }}</th>
         <th data-sort="text">{{ $L('dp') }}</th>
         <th data-sort="text">{{ $L('dt') }}</th>
         <th data-sort="text" data-facet>{{ $L('state') }}</th>
@@ -175,6 +185,26 @@
               {{ $issued?->document?->number ?? 'PMS' }} · {{ $issued?->revision ?? '—' }}
               @if($issued?->suitability) ({{ $issued->suitability }}) @endif
             </div>
+          @endif
+        </td>
+        <td class="mono" style="font-size:11px;line-height:1.5;">
+          @if($line->fromNozzle)
+            <span title="{{ $line->fromNozzle->equipment->tag_number }}">{{ $line->fromNozzle->equipment->tag_number }}:{{ $line->fromNozzle->tag }}</span>
+            <div style="color:var(--muted);font-size:10px;">{{ $line->fromNozzle->nps_label ?? $line->fromNozzle->dn ?? '—' }}</div>
+          @elseif($line->from_ref)
+            <span title="{{ $line->from_ref }}">{{ \Illuminate\Support\Str::limit($line->from_ref, 16) }}</span>
+          @else
+            <span style="color:var(--muted);">—</span>
+          @endif
+        </td>
+        <td class="mono" style="font-size:11px;line-height:1.5;">
+          @if($line->toNozzle)
+            <span title="{{ $line->toNozzle->equipment->tag_number }}">{{ $line->toNozzle->equipment->tag_number }}:{{ $line->toNozzle->tag }}</span>
+            <div style="color:var(--muted);font-size:10px;">{{ $line->toNozzle->nps_label ?? $line->toNozzle->dn ?? '—' }}</div>
+          @elseif($line->to_ref)
+            <span title="{{ $line->to_ref }}">{{ \Illuminate\Support\Str::limit($line->to_ref, 16) }}</span>
+          @else
+            <span style="color:var(--muted);">—</span>
           @endif
         </td>
         <td class="mono" style="white-space:nowrap;">
@@ -277,7 +307,7 @@
         </td>
       </tr>
     @empty
-      <tr><td colspan="7" class="empty">{{ $L('empty') }}</td></tr>
+      <tr><td colspan="11" class="empty">{{ $L('empty') }}</td></tr>
     @endforelse
     </tbody>
   </table>
@@ -359,6 +389,47 @@
         @endif
       </label>
       @endif
+
+      {{-- Endpoints — nozzle FK wins over free text (ADR-010 P2). --}}
+      @php $hasNozzles = !empty($nozzleGroups); @endphp
+      <label style="font-size:12px;color:var(--muted);">
+        {{ $L('from_nozzle') }}
+        @if($hasNozzles)
+          <select name="from_nozzle_id" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;">
+            <option value="">— {{ $L('from_ref') }}</option>
+            @foreach($nozzleGroups as $g)
+              <optgroup label="{{ $g['equipment']->tag_number }}">
+                @foreach($g['nozzles'] as $nz)
+                  <option value="{{ $nz->id }}" @selected(old('from_nozzle_id') === $nz->id)>{{ $g['equipment']->tag_number }}:{{ $nz->tag }} — {{ $nz->nps_label ?? $nz->dn ?? '—' }} {{ $nz->end_type ?? '' }}</option>
+                @endforeach
+              </optgroup>
+            @endforeach
+          </select>
+        @else
+          <div style="margin-top:4px;padding:6px;border-radius:6px;border:1px dashed var(--line);background:var(--card);color:var(--muted);font-size:11px;">—</div>
+        @endif
+        <input type="text" name="from_ref" value="{{ old('from_ref') }}" placeholder="{{ $L('from_ref') }}" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:11px;">
+        <span style="font-size:10px;color:var(--muted);">{{ $L('endpoint_help') }}</span>
+      </label>
+      <label style="font-size:12px;color:var(--muted);">
+        {{ $L('to_nozzle') }}
+        @if($hasNozzles)
+          <select name="to_nozzle_id" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;">
+            <option value="">— {{ $L('to_ref') }}</option>
+            @foreach($nozzleGroups as $g)
+              <optgroup label="{{ $g['equipment']->tag_number }}">
+                @foreach($g['nozzles'] as $nz)
+                  <option value="{{ $nz->id }}" @selected(old('to_nozzle_id') === $nz->id)>{{ $g['equipment']->tag_number }}:{{ $nz->tag }} — {{ $nz->nps_label ?? $nz->dn ?? '—' }} {{ $nz->end_type ?? '' }}</option>
+                @endforeach
+              </optgroup>
+            @endforeach
+          </select>
+        @else
+          <div style="margin-top:4px;padding:6px;border-radius:6px;border:1px dashed var(--line);background:var(--card);color:var(--muted);font-size:11px;">—</div>
+        @endif
+        <input type="text" name="to_ref" value="{{ old('to_ref') }}" placeholder="{{ $L('to_ref') }}" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:11px;">
+        <span style="font-size:10px;color:var(--muted);">{{ $L('endpoint_help') }}</span>
+      </label>
 
       {{-- Design conditions. Value and unit are one control, because a
            pressure without its unit is not a pressure - the service will

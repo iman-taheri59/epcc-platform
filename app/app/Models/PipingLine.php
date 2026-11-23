@@ -31,7 +31,7 @@ final class PipingLine extends Model
         'operating_temperature', 'operating_temperature_unit',
         'test_pressure', 'test_pressure_unit', 'test_fluid', 'test_type',
         'insulation_type', 'insulation_thickness_mm', 'tracing_type',
-        'from_ref', 'to_ref', 'external_ref',
+        'from_ref', 'to_ref', 'from_nozzle_id', 'to_nozzle_id', 'external_ref',
         'release_state',
     ];
 
@@ -70,6 +70,16 @@ final class PipingLine extends Model
     public function testPack(): BelongsTo
     {
         return $this->belongsTo(PipingTestPack::class, 'test_pack_id');
+    }
+
+    public function fromNozzle(): BelongsTo
+    {
+        return $this->belongsTo(EquipmentNozzle::class, 'from_nozzle_id');
+    }
+
+    public function toNozzle(): BelongsTo
+    {
+        return $this->belongsTo(EquipmentNozzle::class, 'to_nozzle_id');
     }
 
     public function documents(): HasMany
