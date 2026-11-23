@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Equipment;
 use App\Models\EquipmentNozzle;
+use App\Models\PipingClass;
 use App\Models\PipingLine;
 use App\Models\Project;
 use App\Models\Subsystem;
@@ -15,6 +16,7 @@ use Database\Seeders\AuthSeeder;
 use Database\Seeders\EpccDemoSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\ApprovedPmsClassFixture;
 use Tests\TestCase;
 
 /**
@@ -59,11 +61,6 @@ final class PipingLineEquipmentEndpointTest extends TestCase
         return $this->user('rezaei@pars.example');
     }
 
-    private function otherPm(): User
-    {
-        return $this->user('hosseini@arvand.example');
-    }
-
     private function owner(): User
     {
         return $this->user('karimi@nioc.example');
@@ -75,6 +72,30 @@ final class PipingLineEquipmentEndpointTest extends TestCase
             $this->project()->owner_company_id,
             fn () => Subsystem::where('project_id', $this->project()->id)->orderBy('code')->firstOrFail(),
             $this->project()->id,
+        );
+    }
+
+    private function ensurePipingReady(): PipingClass
+    {
+        $project = $this->project();
+        $owner = $this->owner();
+
+        return $this->tenant->runAs(
+            $project->owner_company_id,
+            function () use ($project, $owner): PipingClass {
+                app(\App\Services\PipingLineService::class)->configFor($project)->update([
+                    'services' => ['P', 'HC'],
+                    'coatings' => ['CT1'],
+                ]);
+
+                $class = PipingClass::firstOrCreate(
+                    ['project_id' => $project->id, 'code' => 'A1'],
+                    ['company_id' => $project->owner_company_id, 'description_en' => 'CS 150#'],
+                );
+
+                return ApprovedPmsClassFixture::ensure($project, $owner, $class);
+            },
+            $project->id,
         );
     }
 
@@ -118,9 +139,9 @@ final class PipingLineEquipmentEndpointTest extends TestCase
     private function nozzleOnOtherProject(): EquipmentNozzle
     {
         $other = $this->otherProject();
-        $pm = $this->otherPm();
+        // Pars (rezaei) IS a contractor on BB-2; Arvand (hosseini) is only on KISH-1 and would hit RLS.
+        $pm = $this->pm();
 
-        // Need a subsystem on BB-2; demo seeder gives none, so create one.
         $facility = $this->tenant->runAs($pm->company_id, function () use ($other, $pm) {
             DB::select("SELECT set_config('epcc.result_actor_id', ?, true)", [$pm->id]);
 
@@ -186,10 +207,14 @@ final class PipingLineEquipmentEndpointTest extends TestCase
     {
         $project = $this->project();
         $owner = $this->owner();
+        $class = $this->ensurePipingReady();
         ['nozzle' => $nozzle] = $this->equipmentWithNozzle('V-101', 'N-1');
 
         $this->actingAs($owner)->post("/projects/{$project->code}/piping?lang=en", [
             'subsystem_id' => $this->subsystem()->id,
+            'nominal_size' => '6',
+            'service_code' => 'P',
+            'piping_class_id' => $class->id,
             'from_nozzle_id' => $nozzle->id,
             'from_ref' => 'should be cleared',
             'to_ref' => 'field stub',
@@ -212,10 +237,14 @@ final class PipingLineEquipmentEndpointTest extends TestCase
     {
         $project = $this->project();
         $owner = $this->owner();
+        $class = $this->ensurePipingReady();
         ['nozzle' => $nozzle] = $this->equipmentWithNozzle('V-102', 'N-2');
 
         $this->actingAs($owner)->post("/projects/{$project->code}/piping?lang=en", [
             'subsystem_id' => $this->subsystem()->id,
+            'nominal_size' => '6',
+            'service_code' => 'P',
+            'piping_class_id' => $class->id,
             'from_ref' => 'E-101',
         ])->assertRedirect();
 
@@ -235,10 +264,14 @@ final class PipingLineEquipmentEndpointTest extends TestCase
     {
         $project = $this->project();
         $owner = $this->owner();
+        $class = $this->ensurePipingReady();
         ['nozzle' => $nozzle] = $this->equipmentWithNozzle('V-103', 'N-1');
 
         $this->actingAs($owner)->post("/projects/{$project->code}/piping?lang=en", [
             'subsystem_id' => $this->subsystem()->id,
+            'nominal_size' => '6',
+            'service_code' => 'P',
+            'piping_class_id' => $class->id,
             'from_nozzle_id' => $nozzle->id,
             'to_nozzle_id' => $nozzle->id,
         ])->assertSessionHasErrors(['to_nozzle_id']);
@@ -251,10 +284,14 @@ final class PipingLineEquipmentEndpointTest extends TestCase
     {
         $project = $this->project();
         $owner = $this->owner();
+        $class = $this->ensurePipingReady();
         $foreignNozzle = $this->nozzleOnOtherProject();
 
         $this->actingAs($owner)->post("/projects/{$project->code}/piping?lang=en", [
             'subsystem_id' => $this->subsystem()->id,
+            'nominal_size' => '6',
+            'service_code' => 'P',
+            'piping_class_id' => $class->id,
             'from_nozzle_id' => $foreignNozzle->id,
         ])->assertSessionHasErrors(['from_nozzle_id']);
     }
@@ -263,9 +300,13 @@ final class PipingLineEquipmentEndpointTest extends TestCase
     {
         $project = $this->project();
         $owner = $this->owner();
+        $class = $this->ensurePipingReady();
 
         $this->actingAs($owner)->post("/projects/{$project->code}/piping?lang=en", [
             'subsystem_id' => $this->subsystem()->id,
+            'nominal_size' => '6',
+            'service_code' => 'P',
+            'piping_class_id' => $class->id,
             'from_ref' => 'future package X',
             'to_ref' => 'battery limit',
         ])->assertRedirect();
@@ -302,7 +343,7 @@ final class PipingLineEquipmentEndpointTest extends TestCase
                 ['project_id' => $project->id, 'code' => 'A1'],
                 ['company_id' => $owner->company_id, 'description_en' => 'CS 150#'],
             );
-            \Tests\Support\ApprovedPmsClassFixture::ensure($project, $owner, $class);
+            ApprovedPmsClassFixture::ensure($project, $owner, $class);
 
             return $lines->create(
                 Subsystem::where('code', 'PH-14-SS-2201')->firstOrFail(),
@@ -313,7 +354,8 @@ final class PipingLineEquipmentEndpointTest extends TestCase
 
         $this->tenant->runAs($owner->company_id, function () use ($owner, $line, $nozzle): void {
             \Illuminate\Support\Facades\DB::select("SELECT set_config('epcc.result_actor_id', ?, true)", [$owner->id]);
-            $pipePort = app(\App\Services\ComponentService::class)->place($line, $owner, 'PIPE')->ports->first()->id;
+            // Pipe with FL ends to match the FL nozzle (BW to FL is INVALID per PortCompatibility).
+            $pipePort = app(\App\Services\ComponentService::class)->place($line, $owner, 'PIPE', ['end_type' => 'FL'])->ports->first()->id;
             $nozzlePort = DB::table('ports')->where('nozzle_id', $nozzle->id)->value('id');
             app(\App\Services\JointService::class)->join(
                 \App\Models\Port::query()->findOrFail($pipePort),

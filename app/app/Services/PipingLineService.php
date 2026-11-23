@@ -86,7 +86,7 @@ final class PipingLineService
             $classId = $attributes['piping_class_id'] ?? null;
             $snapshotId = $this->pmsEligibility->snapshotId($project->id, $classId);
 
-            return PipingLine::create([
+            return PipingLine::create(array_merge([
                 'project_id' => $project->id,
                 'company_id' => $actor->company_id,
                 'subsystem_id' => $subsystem->id,
@@ -99,7 +99,7 @@ final class PipingLineService
                 'pms_class_snapshot_id' => $snapshotId,
                 'coating_code' => $attributes['coating_code'] ?? null,
                 'release_state' => LineReleaseState::DRAFT,
-            ] + $this->designAttributes($attributes) + $this->endpointAttributes($project, $attributes));
+            ], $this->designAttributes($attributes), $this->endpointAttributes($project, $attributes)));
         });
     }
 
@@ -142,7 +142,7 @@ final class PipingLineService
             $snapshotId = $this->pmsEligibility->snapshotId($project->id, $classId);
             $parsed = $this->parse($project, $subsystem, $lineNumber);
 
-            return PipingLine::create([
+            return PipingLine::create(array_merge([
                 'project_id' => $project->id,
                 'company_id' => $actor->company_id,
                 'subsystem_id' => $subsystem->id,
@@ -158,7 +158,7 @@ final class PipingLineService
                 'pms_class_snapshot_id' => $snapshotId,
                 'coating_code' => $attributes['coating_code'] ?? $parsed->token('coating'),
                 'release_state' => LineReleaseState::DRAFT,
-            ] + $this->designAttributes($attributes) + $this->endpointAttributes($project, $attributes));
+            ], $this->designAttributes($attributes), $this->endpointAttributes($project, $attributes)));
         });
     }
 
