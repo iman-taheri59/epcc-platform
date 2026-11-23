@@ -136,6 +136,42 @@ final class PipingLineEquipmentEndpointTest extends TestCase
         return ['equipment' => $equipment, 'nozzle' => $nozzle];
     }
 
+    /** @return array{equipment: Equipment, nozzle: EquipmentNozzle} */
+    private function equipmentWithNozzleAs(User $actor, string $tag = 'V-101', string $nozzleTag = 'N-1', array $nozzleOverrides = []): array
+    {
+        $project = $this->project();
+
+        $equipment = $this->tenant->runAs($actor->company_id, function () use ($project, $actor, $tag): Equipment {
+            DB::select("SELECT set_config('epcc.result_actor_id', ?, true)", [$actor->id]);
+
+            return Equipment::create([
+                'id' => (string) Str::uuid(),
+                'project_id' => $project->id,
+                'company_id' => $actor->company_id,
+                'subsystem_id' => $this->subsystem()->id,
+                'tag_number' => $tag,
+                'equipment_type' => 'VESSEL',
+                'name_en' => 'Vessel '.$tag,
+                'name_fa' => 'مخزن '.$tag,
+                'state' => 'PLANNED',
+                'created_by' => $actor->id,
+            ]);
+        }, $project->id);
+
+        $nozzle = $this->tenant->runAs($actor->company_id, function () use ($project, $actor, $equipment, $nozzleTag, $nozzleOverrides): EquipmentNozzle {
+            return app(\App\Services\EquipmentService::class)->addNozzle($project, $actor, $equipment->id, array_merge([
+                'tag' => $nozzleTag,
+                'nozzle_type' => 'PROCESS',
+                'nps_label' => '6"',
+                'end_type' => 'FL',
+                'rating' => 'CL150',
+                'facing' => 'RF',
+            ], $nozzleOverrides));
+        }, $project->id);
+
+        return ['equipment' => $equipment, 'nozzle' => $nozzle];
+    }
+
     private function nozzleOnOtherProject(): EquipmentNozzle
     {
         $other = $this->otherProject();
@@ -333,8 +369,8 @@ final class PipingLineEquipmentEndpointTest extends TestCase
     {
         $project = $this->project();
         $owner = $this->owner();
-        // Weldable BW nozzle so pipe BW (default) can weld to it; FL to FL would also work but BW keeps pipe default.
-        ['equipment' => $eq, 'nozzle' => $nozzle] = $this->equipmentWithNozzle('V-105', 'N-1', ['end_type' => 'BW', 'rating' => 'CL300', 'facing' => 'RF']);
+        // Equipment owned by the same company as the pipe so the subsequent JointService port update passes RLS WITH CHECK (company_id).
+        ['equipment' => $eq, 'nozzle' => $nozzle] = $this->equipmentWithNozzleAs($owner, 'V-105', 'N-1', ['end_type' => 'BW', 'rating' => 'CL300', 'facing' => 'RF']);
 
         // Weld a pipe to the nozzle via JointService (the real path).
         $line = $this->tenant->runAs($owner->company_id, function () use ($project, $owner): PipingLine {
