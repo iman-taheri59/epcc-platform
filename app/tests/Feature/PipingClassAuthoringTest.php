@@ -137,7 +137,8 @@ final class PipingClassAuthoringTest extends TestCase
 
         $this->actingAs($user)->post("/projects/{$project->code}/piping/classes/{$klass->id}/publish?lang=en")
             ->assertRedirect()->assertSessionHas('status');
-        $this->assertSame('PUBLISHED', $klass->fresh()->state);
+        $freshState = $this->tenant->runAs($user->company_id, fn () => $klass->fresh()?->state, $project->id);
+        $this->assertSame('PUBLISHED', $freshState);
     }
 
     public function test_flange_under_rated_is_refused_at_publish(): void
