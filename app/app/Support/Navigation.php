@@ -104,6 +104,9 @@ final class Navigation
                     $this->item('project.piping', 'qaqc', "/projects/{$code}/piping", [
                         'fa' => 'رجیستر خطوط لوله', 'en' => 'Piping line register',
                     ], $plan, $lang, $currentPath),
+                    $this->item('project.piping-classes', 'qaqc', "/projects/{$code}/piping/classes", [
+                        'fa' => 'کلاس‌های پایپینگ (PMS)', 'en' => 'Piping classes (PMS)',
+                    ], $plan, $lang, $currentPath),
                     $this->item('project.equipment', 'qaqc', "/projects/{$code}/equipment", [
                         'fa' => 'تجهیزات و جدول نازل‌ها', 'en' => 'Equipment & nozzle schedule',
                     ], $plan, $lang, $currentPath),
