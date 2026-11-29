@@ -105,7 +105,14 @@ final class ComponentService
 
             $size = $this->resolveSize($attributes['nominal_size'] ?? $line->nominal_size);
             $fittingSpecification = $this->resolveFittingSpecification($template, $attributes);
-            if (($fittingSpecification['endType'] ?? null) !== null) {
+            if ($template['code'] === 'OLET') {
+                // OLET RUN attaches to body (FA); branch end type is per qualifier, not a global end_type.
+                if (isset($fittingSpecification['branchEndType'])) {
+                    $attributes['branch_end_type'] = $fittingSpecification['branchEndType'];
+                }
+                // For socket/thread olets the component-level end_type would incorrectly override RUN FA.
+                // Do not set global end_type for OLET.
+            } elseif (($fittingSpecification['endType'] ?? null) !== null) {
                 // The B16.11 geometry slice is explicitly two-ended and does
                 // not infer or mix end preparations. Store the selected code
                 // on each generated port, not as a component/PMS class.
@@ -179,6 +186,16 @@ final class ComponentService
 
             $size = $this->resolveSize($nps);
 
+            $endType = $attributes['end_type'] ?? ($portDef['defaultEnd'] ?? null);
+            // OLET: RUN attaches to body (FA), BRANCH type per qualifier (BW/SW/TH). Global end_type must not override RUN FA.
+            if ($component->template_code === 'OLET') {
+                if ((int) $seq === 1) {
+                    $endType = 'FA';
+                } elseif ((int) $seq === 2 && isset($attributes['branch_end_type'])) {
+                    $branchMap = ['BW'=>'BW','SW'=>'SW','TH'=>'SC'];
+                    $endType = $branchMap[$attributes['branch_end_type']] ?? $attributes['branch_end_type'];
+                }
+            }
             Port::create([
                 'project_id' => $component->project_id,
                 'company_id' => $component->company_id,
@@ -188,7 +205,7 @@ final class ComponentService
                 'role' => (string) $portDef['role'],
                 'nominal_size' => $size?->nps,
                 'nominal_size_decimal' => $size?->npsDecimal,
-                'end_type' => $attributes['end_type'] ?? ($portDef['defaultEnd'] ?? null),
+                'end_type' => $endType,
                 'schedule' => $component->schedule,
                 'is_connected' => false,
             ]);
@@ -659,6 +676,175 @@ final class ComponentService
             return ['standard' => 'B16.9', 'qualifier' => $qualifier, 'classDesignation' => null, 'endType' => null];
         }
 
+        if ($templateCode === 'OLET') {
+            // OLET: MSS SP-97 integrally reinforced branch outlets.
+            // Qualifier selects type (WELDOLET=BW, SOCKOLET=SW, THREDOLET=TH, ELBOLET/NIPOLET=BW).
+            // Standard defaults to MSS SP-97 when not specified (preserves legacy unqualified OLETs).
+            if ($standard !== null && $standard !== 'MSS SP-97') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            // Allow empty qualifier for legacy OLETs placed without type (treated as WELDOLET/BW).
+            if ($qualifier !== '' && ! in_array($qualifier, ['WELDOLET','SOCKOLET','THREDOLET','ELBOLET','NIPOLET'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
+                ]);
+            }
+            $oletQualifier = $qualifier === '' ? null : $qualifier;
+            $branchEndByQualifier = [
+                'WELDOLET' => 'BW',
+                'ELBOLET' => 'BW',
+                'NIPOLET' => 'BW',
+                'SOCKOLET' => 'SW',
+                'THREDOLET' => 'TH',
+            ];
+            $branchEndType = $oletQualifier !== null ? ($branchEndByQualifier[$oletQualifier] ?? 'BW') : 'BW';
+
+            // Class: for SW/TH 3000/6000 required if standard is explicit MSS SP-97 and type is socket/thread.
+            // For BW (WELDOLET etc) MSS class is STD/XS/SCH160 which is not stored in integer column — class remains null and geometry defaults to STD.
+            if (in_array($branchEndType, ['SW','TH'], true)) {
+                // If legacy OLET without class, allow null and default later; but if standard explicit MSS SP-97, require class.
+                if ($standard === 'MSS SP-97' && $classDesignation === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_required'),
+                    ]);
+                }
+                if ($classDesignation !== null && ! in_array($classDesignation, [3000,6000], true)) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                    ]);
+                }
+                if ($endType !== null && $endType !== ($branchEndType === 'SW' ? 'SW' : 'SC')) {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                    ]);
+                }
+                $endTypeToStore = $branchEndType === 'SW' ? 'SW' : 'SC';
+            } else {
+                // BW branch — class is not stored (STD/XS/SCH160). Reject numeric classes.
+                if ($classDesignation !== null) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                    ]);
+                }
+                if ($endType !== null && $endType !== 'BW') {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                    ]);
+                }
+                $endTypeToStore = null; // RUN stays FA, BRANCH BW is template default; no component-level end_type needed
+            }
+
+            // Store MSS SP-97 for qualified olets, keep null for legacy unqualified to preserve old data.
+            $standardToStore = $oletQualifier !== null ? 'MSS SP-97' : $standard;
+
+            return [
+                'standard' => $standardToStore,
+                'qualifier' => $oletQualifier,
+                'classDesignation' => $classDesignation,
+                'endType' => $endTypeToStore,
+                'branchEndType' => $branchEndType,
+            ];
+        }
+
+        if (in_array($templateCode, ['COUPLING','UNION'], true)) {
+            if ($standard !== null && $standard !== 'B16.11') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($standard === 'B16.11') {
+                if ($classDesignation === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_required'),
+                    ]);
+                }
+                if ($endType === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_required'),
+                    ]);
+                }
+                if (! in_array($endType, ['SW','SC'], true)) {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                    ]);
+                }
+                $couplingQualifier = $qualifier === '' ? null : $qualifier;
+                return ['standard'=>'B16.11','qualifier'=>$couplingQualifier,'classDesignation'=>$classDesignation,'endType'=>$endType];
+            }
+            if ($qualifier !== '' || $classDesignation !== null || $endType !== null) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.fitting_qualifier_not_applicable'),
+                ]);
+            }
+            return ['standard'=>null,'qualifier'=>null,'classDesignation'=>null,'endType'=>null];
+        }
+
+        if ($templateCode === 'VALVE') {
+            $allowedValveTypes = ['GATE','GLOBE','BALL','CHECK','BUTTERFLY','PLUG','NEEDLE','DIAPHRAGM','ANGLE','LIFT_CHECK','SWING_CHECK','Y_GLOBE','Y_SWING_CHECK','KNIFE_GATE','BALL','PLUG'];
+            // Include generic CHECK mapping; also allow SWING/ LIFT variants already listed
+            $allowedValveTypes = array_values(array_unique($allowedValveTypes));
+            if ($qualifier !== '' && ! in_array($qualifier, $allowedValveTypes, true)) {
+                // Also allow broader valveTypes from pack (case-insensitive); fallback to qualifier not applicable message
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
+                ]);
+            }
+            if ($standard !== null && $standard !== 'B16.10') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null && ! in_array($classDesignation, [150,300,600,900,1500,2500], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                ]);
+            }
+            // End type for valve: BW (butt-weld), FL/RF (flanged), WAFER etc. Allow common ones; service validates against port capability.
+            if ($endType !== null && ! in_array($endType, ['BW','FL','RF','WAFER','LUG_WAFER','GROOVED','SW','SC','TH'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                ]);
+            }
+            $valveQualifier = $qualifier === '' ? null : $qualifier;
+            $standardToStore = $valveQualifier !== null ? ($standard ?? 'B16.10') : $standard;
+            $endTypeToStore = $endType;
+            if ($endTypeToStore === 'RF') $endTypeToStore = 'FL';
+            return ['standard'=>$standardToStore,'qualifier'=>$valveQualifier,'classDesignation'=>$classDesignation,'endType'=>$endTypeToStore];
+        }
+
+        if ($templateCode === 'FLANGE') {
+            $allowedFlangeTypes = ['WN','SO','BL','SW','THD','THREADED','LJ','LAPPED'];
+            if ($qualifier !== '' && ! in_array($qualifier, $allowedFlangeTypes, true)) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
+                ]);
+            }
+            if ($standard !== null && ! in_array($standard, ['B16.5','B16.47'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null && ! in_array($classDesignation, [75,150,300,400,600,900,1500,2500], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                ]);
+            }
+            if ($endType !== null && ! in_array($endType, ['BW','FL','RF','SW','SC'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                ]);
+            }
+            $flangeQualifier = $qualifier === '' ? null : $qualifier;
+            // Normalize THREADED alias
+            if ($flangeQualifier === 'THREADED') $flangeQualifier = 'THD';
+            if ($flangeQualifier === 'LAPPED') $flangeQualifier = 'LJ';
+            $standardToStore = $flangeQualifier !== null ? ($standard ?? 'B16.5') : $standard;
+            // Flange end type is per template (BW+FL), not stored as global end_type for now
+            return ['standard'=>$standardToStore,'qualifier'=>$flangeQualifier,'classDesignation'=>$classDesignation,'endType'=>null];
+        }
+
         if ($templateCode !== 'ELBOW') {
             if ($qualifier !== '' || $standard !== null || $classDesignation !== null || $endType !== null) {
                 throw ValidationException::withMessages([
@@ -676,6 +862,29 @@ final class ComponentService
         }
 
         if ($standard === 'B16.11') {
+            if ($qualifier === 'STREET') {
+                if ($classDesignation === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_required'),
+                    ]);
+                }
+                if ($endType === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_required'),
+                    ]);
+                }
+                if ($endType !== 'SC') {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                    ]);
+                }
+                if (! in_array($classDesignation, [3000,6000], true)) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                    ]);
+                }
+                return ['standard'=>'B16.11','qualifier'=>'STREET','classDesignation'=>$classDesignation,'endType'=>'SC'];
+            }
             if (! in_array($qualifier, ForgedFittingElbowGeometryProfile::SUPPORTED_ANGLES, true)) {
                 throw ValidationException::withMessages([
                     'fitting_qualifier' => __('epcc.component.b16_11_angle_required'),

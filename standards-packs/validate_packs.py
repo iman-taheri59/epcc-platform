@@ -52,6 +52,9 @@ REF_PACKS = {
     "allowable-stress": REF_DIR / "allowable-stress.ref.json",
     "fitting-dimensions": REF_DIR / "fitting-dimensions.ref.json",
     "forged-fitting-elbow-dimensions": REF_DIR / "forged-fitting-elbow-dimensions.ref.json",
+    "forged-fitting-dimensions": REF_DIR / "forged-fitting-dimensions.ref.json",
+    "olet-dimensions": REF_DIR / "olet-dimensions.ref.json",
+    "flange-dimensions": REF_DIR / "flange-dimensions.ref.json",
 }
 
 # Packs that must remain loadable even though the module is deferred.
@@ -2997,6 +3000,254 @@ def check_forged_fitting_elbow_dimensions(refs: dict) -> None:
                  "(27 socket-welding, 36 threaded); source pack validated, application pose profile is separate")
 
 
+def check_olet_dimensions(refs: dict) -> None:
+    """MSS SP-97-2012 branch outlet dimensions (SI Tables A2-A7)."""
+    pack = refs.get("olet-dimensions")
+    if pack is None:
+        fail("[ref:olet-dimensions] pack not loaded")
+        return
+    standard = pack.get("standard", {})
+    if standard.get("code") != "MSS SP-97" or standard.get("editionYear") != 2012:
+        fail("[ref:olet-dimensions] standard code/year must be MSS SP-97 2012")
+    if standard.get("sourcePdfSha256") != "747ae08d210b041a2dad1cbd5abab014a0f8d6e6072b2883f564d7cc369ed284":
+        fail("[ref:olet-dimensions] source PDF fingerprint changed; review before use")
+    if set(standard.get("sourceTables", [])) != {"Table A2","Table A3","Table A4","Table A5","Table A6","Table A7"}:
+        fail("[ref:olet-dimensions] source table manifest changed (expected A2-A7)")
+    if pack.get("units", {}).get("length") != "mm" or pack.get("units", {}).get("system") != "SI":
+        fail("[ref:olet-dimensions] units must be mm/SI")
+    if pack.get("refId") != "olet-dimensions":
+        fail("[ref:olet-dimensions] refId mismatch")
+    if not isinstance(pack.get("dimensions"), list) or not 100 <= len(pack.get("dimensions", [])) <= 1000:
+        fail("[ref:olet-dimensions] dimensions count out of expected range")
+    sizes_pack = refs.get("pipe-sizes", {})
+    known_nps = {row.get("nps") for row in sizes_pack.get("sizes", [])}
+    if not known_nps:
+        fail("[ref:olet-dimensions] PIPE_REFERENCE missing or empty")
+    # Coverage vs dimensions consistency - count per table
+    from collections import Counter
+    tbl_cnt = Counter()
+    indexed = {}
+    for row in pack.get("dimensions", []):
+        if not isinstance(row, dict):
+            fail("[ref:olet-dimensions] invalid dimension row")
+            continue
+        nps = row.get("outletNps")
+        dn = row.get("outletDn")
+        angle = row.get("angleDeg")
+        end = row.get("endType")
+        cls = row.get("classDesignation")
+        variant = row.get("variant")
+        table = row.get("sourceTable")
+        if nps not in known_nps:
+            fail(f"[ref:olet-dimensions] outletNps {nps} not in pipe-sizes")
+        if table not in {"Table A2","Table A3","Table A4","Table A5","Table A6","Table A7"}:
+            fail(f"[ref:olet-dimensions] wrong sourceTable {table}")
+        # Build key reflecting table-specific fields
+        key_parts = (dn, nps, angle, end, cls, variant, table)
+        # Distinguish BW variant rows, TH/SW class rows
+        dim_key = (nps, angle, end, cls, variant, table)
+        if dim_key in indexed:
+            fail(f"[ref:olet-dimensions] duplicate dimension row {dim_key}")
+        indexed[dim_key] = row
+        tbl_cnt[table] += 1
+        # Field presence checks per table
+        if table == "Table A2":
+            if "aMm" not in row or not isinstance(row["aMm"], (int,float)) or row["aMm"] <= 0:
+                fail(f"[ref:olet-dimensions] Table A2 aMm missing/invalid for {nps} {cls} {variant}")
+            if angle != 90 or end != "BW":
+                fail(f"[ref:olet-dimensions] Table A2 must be 90/BW for {nps}")
+        elif table == "Table A3":
+            if "aMm" not in row or row["aMm"] <= 0:
+                fail(f"[ref:olet-dimensions] Table A3 aMm missing for {nps}")
+            if angle != 90 or end != "TH":
+                fail(f"[ref:olet-dimensions] Table A3 must be 90/TH")
+        elif table == "Table A4":
+            if "bMinMm" not in row or "cMaxMm" not in row or row["bMinMm"] <= 0 or row["cMaxMm"] <= 0:
+                fail(f"[ref:olet-dimensions] Table A4 bMin/cMax missing for {nps} {cls}")
+            if angle != 90 or end != "SW":
+                fail(f"[ref:olet-dimensions] Table A4 must be 90/SW")
+        elif table == "Table A5":
+            if "aMinMm" not in row or "aMaxMm" not in row or row["aMinMm"] <= 0 or row["aMaxMm"] <= 0 or row["aMinMm"] > row["aMaxMm"]:
+                fail(f"[ref:olet-dimensions] Table A5 aMin/aMax invalid for {nps}")
+            if angle != 45 or end != "BW":
+                fail(f"[ref:olet-dimensions] Table A5 must be 45/BW")
+        elif table == "Table A6":
+            if "aMinMm" not in row or "aMaxMm" not in row or row["aMinMm"] <= 0 or row["aMaxMm"] <= 0:
+                fail(f"[ref:olet-dimensions] Table A6 aMin/aMax missing for {nps} {cls}")
+            if angle != 45 or end != "TH":
+                fail(f"[ref:olet-dimensions] Table A6 must be 45/TH")
+        elif table == "Table A7":
+            if "bMinMm" not in row or "aMinMm" not in row or "aMaxMm" not in row:
+                fail(f"[ref:olet-dimensions] Table A7 bMin/aMin/aMax missing for {nps} {cls}")
+            if angle != 45 or end != "SW":
+                fail(f"[ref:olet-dimensions] Table A7 must be 45/SW")
+
+    expected_counts = {"Table A2":108,"Table A3":18,"Table A4":18,"Table A5":8,"Table A6":16,"Table A7":16}
+    if dict(tbl_cnt) != expected_counts:
+        fail(f"[ref:olet-dimensions] per-table count mismatch {dict(tbl_cnt)} vs {expected_counts}")
+    if len(indexed) != 184:
+        fail(f"[ref:olet-dimensions] total dimensions expected 184, got {len(indexed)}")
+
+    # Spot checks - pick representative cells that were visually verified against PDF renders
+    anchors = {
+        # Table A2 90 BW: DN15 1/2 STD Reducing 19.1, DN150 6 77.7 (XS Reducing) etc
+        ("1/2", 90, "BW", "STD", "Reducing", "Table A2"): 19.1,
+        ("1/2", 90, "BW", "SCH160", "Reducing", "Table A2"): 28.4,
+        ("6", 90, "BW", "STD", "Reducing", "Table A2"): 60.4,
+        ("6", 90, "BW", "XS", "Reducing", "Table A2"): 77.7,
+        ("6", 90, "BW", "SCH160", "Reducing", "Table A2"): 104.6,
+        # Table A3 90 TH 1/2 3000 25.4, 6000 31.8
+        ("1/2", 90, "TH", "3000", None, "Table A3"): 25.4,
+        ("1/2", 90, "TH", "6000", None, "Table A3"): 31.8,
+        # Table A4 90 SW 1/2 3000 B9.5 C16
+        ("1/2", 90, "SW", "3000", None, "Table A4"): (9.5, 16),
+        ("2", 90, "SW", "6000", None, "Table A4"): (16.0, 37),
+        # Table A5 45 BW 1/2 38.1/42.9, 2 73.0/88.9
+        ("1/2", 45, "BW", "STD/XS", None, "Table A5"): (38.1, 42.9),
+        ("2", 45, "BW", "STD/XS", None, "Table A5"): (73.0, 88.9),
+        # Table A6 45 TH 1/2 3000 38.1/44.5, 6000 46.0/55.6
+        ("1/2", 45, "TH", "3000", None, "Table A6"): (38.1, 44.5),
+        ("1/2", 45, "TH", "6000", None, "Table A6"): (46.0, 55.6),
+        # Table A7 45 SW 1/2 3000 B9.5 A38.1/44.5
+        ("1/2", 45, "SW", "3000", None, "Table A7"): (9.5, 38.1, 44.5),
+    }
+    for key, expected in anchors.items():
+        row = indexed.get(key)
+        if row is None:
+            fail(f"[ref:olet-dimensions] anchor missing {key}")
+            continue
+        if key[5] == "Table A2" or key[5] == "Table A3":
+            if row.get("aMm") != expected:
+                fail(f"[ref:olet-dimensions] spot-check mismatch {key}: got {row.get('aMm')} vs {expected}")
+        elif key[5] == "Table A4":
+            b,c = expected
+            if row.get("bMinMm") != b or row.get("cMaxMm") != c:
+                fail(f"[ref:olet-dimensions] spot-check mismatch {key}: got {(row.get('bMinMm'), row.get('cMaxMm'))} vs {(b,c)}")
+        elif key[5] == "Table A5":
+            mn,mx = expected
+            if row.get("aMinMm") != mn or row.get("aMaxMm") != mx:
+                fail(f"[ref:olet-dimensions] spot-check mismatch {key}")
+        elif key[5] == "Table A6":
+            mn,mx = expected
+            if row.get("aMinMm") != mn or row.get("aMaxMm") != mx:
+                fail(f"[ref:olet-dimensions] spot-check mismatch {key}")
+        elif key[5] == "Table A7":
+            b,mn,mx = expected
+            if row.get("bMinMm") != b or row.get("aMinMm") != mn or row.get("aMaxMm") != mx:
+                fail(f"[ref:olet-dimensions] spot-check mismatch {key}")
+
+    notes.append(f"[ref:olet-dimensions] {len(indexed)} rows (A2 108/A3 18/A4 18/A5 8/A6 16/A7 16); SI Transcribed from MSS SP-97-2012")
+
+
+def check_flange_dimensions(refs: dict) -> None:
+    """B16.5-2025 SI (Tables 8/11/14/16/18/20/22) + B16.47-2020 SI Series A/B (Tables 31-41) — 275 rows."""
+    pack = refs.get("flange-dimensions")
+    if pack is None:
+        fail("[ref:flange-dimensions] pack not loaded")
+        return
+    if pack.get("refId") != "flange-dimensions":
+        fail("[ref:flange-dimensions] refId mismatch")
+    standard = pack.get("standard", {})
+    if standard.get("code") != "B16.5" or standard.get("editionYear") != 2025:
+        fail("[ref:flange-dimensions] standard code/year must be B16.5 2025")
+    if pack.get("units", {}).get("length") != "mm":
+        fail("[ref:flange-dimensions] units must be mm")
+    dims = pack.get("dimensions", [])
+    if not isinstance(dims, list) or len(dims) < 100 or len(dims) > 5000:
+        fail(f"[ref:flange-dimensions] dimensions count unexpected {len(dims) if isinstance(dims,list) else 'not list'}")
+    # Check per class counts — B16.5 (119) + B16.47 (156) = 275
+    from collections import Counter
+    cnt_b165 = Counter()
+    cnt_b47 = Counter()
+    for row in dims:
+        if not isinstance(row, dict):
+            fail("[ref:flange-dimensions] invalid row")
+            continue
+        cls = row.get("class")
+        nps = row.get("nps")
+        std = row.get("standard", "B16.5")
+        ser = row.get("series")
+        if cls not in [75,150,300,400,600,900,1500,2500]:
+            fail(f"[ref:flange-dimensions] unexpected class {cls}")
+        if not isinstance(nps, str) or nps=="":
+            fail(f"[ref:flange-dimensions] missing nps for class {cls}")
+        # Check required numeric fields
+        for f in ["odMm","tfMm"]:
+            if f not in row or (row[f] is not None and not isinstance(row[f], (int,float))):
+                fail(f"[ref:flange-dimensions] {f} missing for {nps} class {cls}")
+            if isinstance(row[f], (int,float)) and row[f] <=0:
+                fail(f"[ref:flange-dimensions] {f} non-positive for {nps} class {cls}")
+        if std == "B16.47":
+            cnt_b47[(ser, cls)]+=1
+        else:
+            cnt_b165[cls]+=1
+        # B16.5 spots (only for B16.5 rows)
+        if std != "B16.47":
+            if nps=="1/2" and cls==150:
+                if row.get("odMm") != 89 or row.get("tfMm") != 9.7:
+                    fail(f"[ref:flange-dimensions] spot 1/2 150 OD/tf mismatch got {row.get('odMm')}/{row.get('tfMm')}")
+            if nps=="6" and cls==150:
+                if row.get("odMm") != 279 or row.get("tfMm") != 23.9:
+                    fail(f"[ref:flange-dimensions] spot 6 150 mismatch")
+                if row.get("lengthThroughHubWnMm") != 87 or row.get("threadLengthTMm") != 40:
+                    fail(f"[ref:flange-dimensions] spot 6 150 Y/T mismatch got Y{row.get('lengthThroughHubWnMm')}/T{row.get('threadLengthTMm')}")
+            if nps=="1/2" and cls==300:
+                if row.get("odMm") != 95 or row.get("tfMm") != 12.7:
+                    fail(f"[ref:flange-dimensions] spot 1/2 300 mismatch")
+            if nps=="6" and cls==300:
+                if row.get("odMm") != 318 or row.get("tfMm") != 35.1:
+                    fail(f"[ref:flange-dimensions] spot 6 300 mismatch")
+                if row.get("lengthThroughHubWnMm") != 97 or row.get("counterboreQmm") != 171.4:
+                    fail(f"[ref:flange-dimensions] spot 6 300 Y/Q mismatch")
+            if nps=="6" and cls==400:
+                if row.get("odMm") != 318 or row.get("tfMm") != 41.1 or row.get("lengthThroughHubWnMm") != 103:
+                    fail(f"[ref:flange-dimensions] spot 6 400 mismatch got {row}")
+            if nps=="6" and cls==600:
+                if row.get("odMm") != 356 or row.get("tfMm") != 47.8 or row.get("lengthThroughHubWnMm") != 117:
+                    fail(f"[ref:flange-dimensions] spot 6 600 mismatch")
+            if nps=="6" and cls==900:
+                if row.get("odMm") != 381 or row.get("tfMm") != 55.6 or row.get("lengthThroughHubWnMm") != 140:
+                    fail(f"[ref:flange-dimensions] spot 6 900 mismatch")
+            if nps=="6" and cls==1500:
+                if row.get("odMm") != 394 or row.get("tfMm") != 82.6 or row.get("lengthThroughHubWnMm") != 171:
+                    fail(f"[ref:flange-dimensions] spot 6 1500 mismatch got {row}")
+            if nps=="6" and cls==2500:
+                if row.get("odMm") != 483 or row.get("tfMm") != 108.0 or row.get("lengthThroughHubWnMm") != 273:
+                    fail(f"[ref:flange-dimensions] spot 6 2500 mismatch")
+            if nps=="24" and cls==2500:
+                fail(f"[ref:flange-dimensions] unexpected 24 2500 row - class 2500 tops at 12")
+        else:
+            # B16.47 spots
+            if nps=="26" and cls==150 and ser=="A":
+                if row.get("odMm") != 870 or row.get("tfMm") != 66.8 or row.get("lengthThroughHubWnMm") != 119:
+                    fail(f"[ref:flange-dimensions] B47 spot 26 150A mismatch got {row}")
+                if row.get("boltCircleDiaMm") != 806.4 or row.get("numBolts") != 24:
+                    fail(f"[ref:flange-dimensions] B47 26 150A bolting mismatch")
+            if nps=="60" and cls==150 and ser=="A":
+                if row.get("odMm") != 1854 or row.get("tfMm") != 130.3:
+                    fail(f"[ref:flange-dimensions] B47 spot 60 150A mismatch")
+            if nps=="26" and cls==300 and ser=="A":
+                if row.get("odMm") != 972 or row.get("tfMm") != 78.0:
+                    fail(f"[ref:flange-dimensions] B47 spot 26 300A mismatch")
+            if nps=="26" and cls==75 and ser=="B":
+                if row.get("odMm") != 760 or row.get("tfMm") != 31.8:
+                    fail(f"[ref:flange-dimensions] B47 spot 26 75B mismatch got {row}")
+            if nps=="26" and cls==400 and ser=="B":
+                if row.get("odMm") != 851 or row.get("tfMm") != 88.9:
+                    fail(f"[ref:flange-dimensions] B47 spot 26 400B mismatch")
+    # Expect B16.5: 150:21,300:21,400:12,600:21,900:12,1500:18,2500:14 = 119
+    expected_b165 = {150:21,300:21,400:12,600:21,900:12,1500:18,2500:14}
+    if dict(cnt_b165) != expected_b165:
+        fail(f"[ref:flange-dimensions] B16.5 per-class count mismatch {dict(cnt_b165)} expected {expected_b165}")
+    # Expect B16.47: A150 18, A300 18, A400 18, A600 18, A900 12, B75 18, B150 18, B300 18, B400 6, B600 6, B900 6 = 156
+    expected_b47 = {('A',150):18,('A',300):18,('A',400):18,('A',600):18,('A',900):12,('B',75):18,('B',150):18,('B',300):18,('B',400):6,('B',600):6,('B',900):6}
+    if dict(cnt_b47) != expected_b47:
+        fail(f"[ref:flange-dimensions] B16.47 per-class count mismatch {dict(cnt_b47)} expected {expected_b47}")
+    if len(dims) != 275:
+        fail(f"[ref:flange-dimensions] total expected 275 (119 B16.5 + 156 B16.47), got {len(dims)}")
+    notes.append(f"[ref:flange-dimensions] {len(dims)} rows (B16.5 119 + B16.47 156: A 150/300/400/600 18ea, 900 12, B 75/150/300 18ea, 400/600/900 6ea); SI transcription verified")
+
+
 def main() -> int:
     packs = check_schema()
     check_extends(packs)
@@ -3019,6 +3270,8 @@ def main() -> int:
     check_allowable_stress(refs)
     check_fitting_dimensions(refs)
     check_forged_fitting_elbow_dimensions(refs)
+    check_olet_dimensions(refs)
+    check_flange_dimensions(refs)
     check_flange_bolting(refs)
     check_flange_pt_ratings(refs)
 

@@ -7,10 +7,14 @@ namespace App\Providers;
 use App\Services\PdfRenderer;
 use App\Services\StandardsPackRepository;
 use App\Support\Reference\FittingDimensions;
+use App\Support\Reference\FlangeDimensions;
 use App\Support\Reference\FlangeRatingReference;
+use App\Support\Reference\ForgedFittingDimensions;
 use App\Support\Reference\ForgedFittingElbowDimensions;
 use App\Support\Reference\MaterialReference;
+use App\Support\Reference\OletDimensions;
 use App\Support\Reference\PipeReference;
+use App\Support\Reference\ValveDimensions;
 use App\Support\TenantContext;
 use App\Support\Units\UnitRegistry;
 use Epcc\StandardsEngine\ReleaseGateEvaluator;
@@ -73,6 +77,43 @@ final class EpccServiceProvider extends ServiceProvider
         $this->app->singleton(
             ForgedFittingElbowDimensions::class,
             fn (): ForgedFittingElbowDimensions => new ForgedFittingElbowDimensions(
+                (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
+                $this->app->make(PipeReference::class),
+            ),
+        );
+
+        // Unified B16.11 pack (Tables 6.1-1..6.1-6, 168 rows SI) — street elbows,
+        // couplings, plugs/bushings in addition to the two elbows above.
+        $this->app->singleton(
+            ForgedFittingDimensions::class,
+            fn (): ForgedFittingDimensions => new ForgedFittingDimensions(
+                (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
+                $this->app->make(PipeReference::class),
+            ),
+        );
+
+        // MSS SP-97 olets (SI Tables A2-A7, 184 rows) — integrally reinforced branch outlets.
+        $this->app->singleton(
+            OletDimensions::class,
+            fn (): OletDimensions => new OletDimensions(
+                (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
+                $this->app->make(PipeReference::class),
+            ),
+        );
+
+        // B16.10 valve face-to-face (1833 dims, A/B/D/E) — length for spool/MTO.
+        $this->app->singleton(
+            ValveDimensions::class,
+            fn (): ValveDimensions => new ValveDimensions(
+                (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
+                $this->app->make(PipeReference::class),
+            ),
+        );
+
+        // B16.5 flange dimensions (42 dims Class 150/300 SI) — OD/tf/Y for spool length.
+        $this->app->singleton(
+            FlangeDimensions::class,
+            fn (): FlangeDimensions => new FlangeDimensions(
                 (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
                 $this->app->make(PipeReference::class),
             ),

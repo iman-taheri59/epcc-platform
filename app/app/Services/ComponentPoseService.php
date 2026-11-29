@@ -13,8 +13,12 @@ use App\Models\User;
 use App\Support\AuthorizationPipeline;
 use App\Support\LineReleaseState;
 use App\Support\Reference\FittingDimensions;
+use App\Support\Reference\FlangeDimensions;
+use App\Support\Reference\ForgedFittingDimensions;
 use App\Support\Reference\ForgedFittingElbowDimensions;
+use App\Support\Reference\OletDimensions;
 use App\Support\Reference\PipeReference;
+use App\Support\Reference\ValveDimensions;
 use App\Support\TenantContext;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -27,6 +31,10 @@ final class ComponentPoseService
         private readonly ProjectModelFrameService $frames,
         private readonly FittingDimensions $fittingDimensions,
         private readonly ForgedFittingElbowDimensions $forgedElbowDimensions,
+        private readonly ForgedFittingDimensions $forgedFittingDimensions,
+        private readonly OletDimensions $oletDimensions,
+        private readonly ValveDimensions $valveDimensions,
+        private readonly FlangeDimensions $flangeDimensions,
         private readonly PipeReference $pipeReference,
         private readonly TenantContext $tenant,
         private readonly AuthorizationPipeline $authz,
@@ -474,6 +482,11 @@ final class ComponentPoseService
             'TEE',
             'REDUCER',
             'STUB_END',
+            'COUPLING',
+            'UNION',
+            'OLET',
+            'VALVE',
+            'FLANGE',
         ], true);
     }
 
@@ -503,6 +516,10 @@ final class ComponentPoseService
             'TEE' => $this->resolveTeeGeometryProfile($component),
             'REDUCER' => $this->resolveReducerGeometryProfile($component),
             'STUB_END' => $this->resolveStubEndGeometryProfile($component),
+            'COUPLING', 'UNION' => $this->resolveCouplingGeometryProfile($component),
+            'OLET' => $this->resolveOletGeometryProfile($component),
+            'VALVE' => $this->resolveValveGeometryProfile($component),
+            'FLANGE' => $this->resolveFlangeGeometryProfile($component),
             default => throw new InvalidArgumentException('No sourced component geometry profile is defined.'),
         };
     }
@@ -511,6 +528,13 @@ final class ComponentPoseService
     private function resolveElbowGeometryProfile(Component $component): array
     {
         if ($component->fitting_standard === 'B16.11') {
+            if (strtoupper(trim((string) $component->fitting_qualifier)) === 'STREET') {
+                return ForgedStreetElbowGeometryProfile::resolve(
+                    $component->fitting_class_designation,
+                    $component->nominal_size,
+                    $this->forgedFittingDimensions,
+                );
+            }
             $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
             $endTypes = $ports->map(static function ($port): ?string {
                 $end = strtoupper(trim((string) $port->end_type));
@@ -616,7 +640,6 @@ final class ComponentPoseService
     {
         $qualifier = $component->fitting_qualifier;
         if ($qualifier === null || trim((string) $qualifier) === '') {
-            // Require explicit pattern; stub ends are ordered as long or short (B16.9 Note b).
             $qualifier = null;
         }
 
@@ -624,6 +647,48 @@ final class ComponentPoseService
             $qualifier,
             $component->nominal_size,
             $this->fittingDimensions,
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveCouplingGeometryProfile(Component $component): array
+    {
+        $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
+        $endTypes = $ports->map(static fn ($port): ?string => strtoupper(trim((string) $port->end_type)))->unique()->values();
+        $endType = $endTypes->count() === 1 ? $endTypes->first() : null;
+
+        return ForgedCouplingGeometryProfile::resolve(
+            $endType,
+            $component->fitting_class_designation,
+            $component->nominal_size,
+            $this->forgedFittingDimensions,
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveOletGeometryProfile(Component $component): array
+    {
+        return OletGeometryProfile::resolveForComponent(
+            $component,
+            $this->oletDimensions,
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveValveGeometryProfile(Component $component): array
+    {
+        return ValveGeometryProfile::resolveForComponent(
+            $component,
+            $this->valveDimensions,
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveFlangeGeometryProfile(Component $component): array
+    {
+        return FlangeGeometryProfile::resolveForComponent(
+            $component,
+            $this->flangeDimensions,
         );
     }
 
@@ -672,11 +737,46 @@ final class ComponentPoseService
             ];
         }
 
+        if ($component->template_code === 'OLET') {
+            return $actual === [
+                ['seq' => 1, 'role' => 'RUN'],
+                ['seq' => 2, 'role' => 'BRANCH'],
+            ];
+        }
+
+        if ($component->template_code === 'VALVE') {
+            return $actual === [
+                ['seq' => 1, 'role' => 'INLET'],
+                ['seq' => 2, 'role' => 'OUTLET'],
+            ];
+        }
+
+        if ($component->template_code === 'FLANGE') {
+            // WN/SO/THD/SW/LJ have BW+FL, BL has single FL but our template currently has 2 RUN ports BW/FL; allow both shapes for now
+            $hasBw = $ports->contains(fn($p): bool => strtoupper((string)$p->end_type) === 'BW');
+            $hasFl = $ports->contains(fn($p): bool => in_array(strtoupper((string)$p->end_type), ['FL','RF'], true));
+            if ($component->fitting_qualifier === 'BL') {
+                return $actual === [['seq'=>1,'role'=>'RUN']] || $actual === [['seq'=>1,'role'=>'RUN'],['seq'=>2,'role'=>'RUN']];
+            }
+            return $actual === [
+                ['seq' => 1, 'role' => 'RUN'],
+                ['seq' => 2, 'role' => 'RUN'],
+            ] && $hasBw && $hasFl;
+        }
+
         if ($actual !== [
             ['seq' => 1, 'role' => 'RUN'],
             ['seq' => 2, 'role' => 'RUN'],
         ]) {
             return false;
+        }
+        if (in_array($component->template_code, ['COUPLING','UNION'], true)) {
+            $ends = $ports->map(fn ($port): string => strtoupper(trim((string) $port->end_type)))->unique()->values();
+            $end = $ends->count() === 1 ? $ends->first() : null;
+            if ($component->fitting_standard === 'B16.11') {
+                return in_array($end, ['SW','SC'], true);
+            }
+            return true;
         }
         if ($component->template_code !== 'ELBOW') {
             return true;
@@ -686,8 +786,12 @@ final class ComponentPoseService
             $ends = $ports->map(fn ($port): string => strtoupper(trim((string) $port->end_type)))
                 ->unique()
                 ->values();
+            $end = $ends->count() === 1 ? $ends->first() : null;
+            if (strtoupper((string) $component->fitting_qualifier) === 'STREET') {
+                return $end === 'SC';
+            }
 
-            return in_array($ends->count() === 1 ? $ends->first() : null, ['SW', 'SC'], true);
+            return in_array($end, ['SW', 'SC'], true);
         }
 
         if ($component->fitting_standard !== null && $component->fitting_standard !== 'B16.9') {
