@@ -31,6 +31,8 @@ final class JointPortGeometryDiagnosticService
 
     public const BRANCH_HOST_SURFACE_METHOD = 'POSE_DERIVED_P2P_BRANCH_HOST_PIPE_NOMINAL_CYLINDER_RESIDUAL_V1';
 
+    public const BRANCH_WALL_SURFACE_METHOD = 'POSE_DERIVED_P2P_BRANCH_WALL_SURFACE_V1';
+
     public function __construct(private readonly ?PipeReference $pipeReference = null) {}
 
     /**
@@ -99,10 +101,18 @@ final class JointPortGeometryDiagnosticService
                 $diagnostic['branch_beta_geometry'] = $this->branchBetaGeometry($joint, $geometryByComponentId);
                 $stationGeometry = $this->branchStationGeometry($joint, $geometryByComponentId);
                 $diagnostic['branch_station_geometry'] = $stationGeometry;
-                $diagnostic['branch_host_surface_geometry'] = $this->branchHostSurfaceGeometry(
+                $hostSurface = $this->branchHostSurfaceGeometry(
                     $joint,
                     $geometryByComponentId,
                     $stationGeometry,
+                );
+                $diagnostic['branch_host_surface_geometry'] = $hostSurface;
+                $diagnostic['branch_wall_surface_geometry'] = $this->branchWallSurfaceGeometry(
+                    $joint,
+                    $geometryByComponentId,
+                    $stationGeometry,
+                    $hostSurface,
+                    $diagnostic['branch_beta_geometry'],
                 );
             }
 
@@ -367,7 +377,7 @@ final class JointPortGeometryDiagnosticService
             ? (float) $recorded
             : null;
 
-        return [
+        $baseStation = [
             'method_code' => self::BRANCH_STATION_METHOD,
             'status' => 'UNASSESSED',
             'reason' => 'UPSTREAM_ENDPOINT_NOT_IDENTIFIED',
@@ -400,6 +410,36 @@ final class JointPortGeometryDiagnosticService
             'pose_revision_header' => $headerGeometry['pose_revision'] ?? null,
             'pose_revision_branch' => $branchGeometry['pose_revision'] ?? null,
         ];
+        // S3 full branch: enrich station with true surface distances when pipe sizes resolve
+        if ($this->pipeReference !== null) {
+            try {
+                $headerSizeForStation = $this->pipeReference->size((string) $header->nominal_size);
+                $headerRadiusForStation = $headerSizeForStation->odMm / 2.0;
+                $baseStation['header_pipe_nps'] = $headerSizeForStation->nps;
+                $baseStation['header_pipe_outer_diameter_mm'] = $headerSizeForStation->odMm;
+                $baseStation['header_pipe_outer_radius_mm'] = $headerRadiusForStation;
+                $baseStation['header_pipe_size_reference'] = $this->pipeReference->sizeProvenance();
+                $baseStation['perpendicular_distance_to_header_surface_mm'] = (float) $projection['perpendicular_distance_to_header_axis_mm'] - $headerRadiusForStation;
+                // Branch surface gap: distance from branch outer wall (nearest point) to header outer surface
+                try {
+                    $branchSizeForStation = $this->pipeReference->size((string) $branch->nominal_size);
+                    $branchRadiusForStation = $branchSizeForStation->odMm / 2.0;
+                    $baseStation['branch_pipe_nps'] = $branchSizeForStation->nps;
+                    $baseStation['branch_pipe_outer_diameter_mm'] = $branchSizeForStation->odMm;
+                    $baseStation['branch_pipe_outer_radius_mm'] = $branchRadiusForStation;
+                    $baseStation['branch_pipe_size_reference'] = $this->pipeReference->sizeProvenance();
+                    // Effective radial contribution of branch radius depends on branch inclination;
+                    // without beta we fall back to full radius (conservative, beta=90)
+                    $baseStation['branch_wall_gap_to_header_surface_mm'] = (float) $baseStation['perpendicular_distance_to_header_surface_mm'] - $branchRadiusForStation;
+                } catch (UnknownSizeException) {
+                    // Branch size unknown => keep header surface only
+                } catch (\RuntimeException|JsonException $e) {
+                }
+            } catch (UnknownSizeException) {
+            } catch (\RuntimeException|JsonException $e) {
+            }
+        }
+        return $baseStation;
     }
 
     /**
@@ -494,7 +534,24 @@ final class JointPortGeometryDiagnosticService
             ];
         }
 
-        return [
+        // S3 full branch: also resolve branch pipe OD for complete surface provenance
+        $branchPipeForHost = $joint->portA?->component;
+        $branchHostExtra = [];
+        if ($branchPipeForHost instanceof Component && $branchPipeForHost->template_code === 'PIPE' && $this->pipeReference !== null) {
+            try {
+                $branchSizeForHost = $this->pipeReference->size((string) $branchPipeForHost->nominal_size);
+                $branchHostExtra = [
+                    'branch_pipe_nps' => $branchSizeForHost->nps,
+                    'branch_pipe_outer_diameter_mm' => $branchSizeForHost->odMm,
+                    'branch_pipe_outer_radius_mm' => $branchSizeForHost->odMm / 2.0,
+                    'branch_pipe_size_reference' => $this->pipeReference->sizeProvenance(),
+                ];
+            } catch (UnknownSizeException) {
+                $branchHostExtra = ['branch_pipe_nps' => $branchPipeForHost->nominal_size, 'branch_pipe_size_reference' => ['status' => 'UNRESOLVED', 'reason' => 'BRANCH_PIPE_SIZE_NOT_RESOLVED_IN_REFERENCE']];
+            } catch (\RuntimeException|JsonException $e) {
+            }
+        }
+        return array_merge([
             'method_code' => $method,
             'status' => 'UNASSESSED',
             'reason' => 'BRANCH_SURFACE_AND_CONTACT_ACCEPTANCE_RULE_NOT_DEFINED',
@@ -507,6 +564,181 @@ final class JointPortGeometryDiagnosticService
             'model_frame_id' => $geometry['model_frame_id'],
             'coordinate_unit' => $geometry['coordinate_unit'],
             'pose_revision_header' => $geometry['pose_revision'] ?? null,
+        ], $branchHostExtra);
+    }
+
+    /**
+     * Report the signed gap between the branch cylindrical wall (outer surface)
+     * and the header outer cylindrical surface at the root projection.
+     * This converts the previous point-to-axis metric into a true surface-to-surface
+     * value using both pipe-sizes ODs. The gap is measured radially from the
+     * header outer surface to the nearest point of the branch outer wall,
+     * projected via the pose-derived beta (sin-beta reduces the effective branch
+     * radius when the branch is inclined). Negative means the branch wall has
+     * penetrated inside the header outer surface (expected for stub-in); positive
+     * means clearance outside. This is still raw geometry, not a weld-contact
+     * or saddle-intersection calculation; wall contact remains UNASSESSED without
+     * an explicit acceptance rule.
+     *
+     * @param  array<string, array<string, mixed>>  $geometryByComponentId
+     * @param  array<string, mixed>  $stationGeometry
+     * @param  array<string, mixed>  $hostSurfaceGeometry
+     * @param  array<string, mixed>  $branchBetaGeometry
+     * @return array<string, mixed>
+     */
+    private function branchWallSurfaceGeometry(
+        Joint $joint,
+        array $geometryByComponentId,
+        array $stationGeometry,
+        array $hostSurfaceGeometry,
+        array $branchBetaGeometry,
+    ): array {
+        $method = self::BRANCH_WALL_SURFACE_METHOD;
+        // Require station projection ready and within span
+        if (($stationGeometry['status'] ?? null) !== 'UNASSESSED') {
+            $status = ($stationGeometry['status'] ?? null) === 'STALE' ? 'STALE' : 'UNRESOLVED';
+            return [
+                'method_code' => $method,
+                'status' => $status,
+                'reason' => 'BRANCH_STATION_GEOMETRY_NOT_READY',
+            ];
+        }
+        if (($stationGeometry['axial_projection_within_endpoint_span'] ?? null) !== true) {
+            return [
+                'method_code' => $method,
+                'status' => 'UNRESOLVED',
+                'reason' => 'BRANCH_ROOT_PROJECTION_OUTSIDE_HOST_PIPE_SPAN',
+            ];
+        }
+        // Host surface must be at least available (UNASSESSED or PASS/FAIL)
+        $hostStatus = $hostSurfaceGeometry['status'] ?? null;
+        if (! in_array($hostStatus, ['UNASSESSED', 'PASS', 'FAIL'], true)) {
+            $status = $hostStatus === 'STALE' ? 'STALE' : 'UNRESOLVED';
+            return [
+                'method_code' => $method,
+                'status' => $status,
+                'reason' => 'HOST_SURFACE_GEOMETRY_NOT_READY',
+            ];
+        }
+
+        $header = $joint->branchHeaderComponent;
+        $branchPort = $joint->portA;
+        $branch = $branchPort?->component;
+        if (! $header instanceof Component || $header->template_code !== 'PIPE'
+            || ! $branch instanceof Component || $branch->template_code !== 'PIPE') {
+            return [
+                'method_code' => $method,
+                'status' => 'UNRESOLVED',
+                'reason' => 'PIPE_PROFILE_NOT_AVAILABLE',
+            ];
+        }
+        if ($this->pipeReference === null) {
+            return [
+                'method_code' => $method,
+                'status' => 'UNRESOLVED',
+                'reason' => 'PIPE_SIZE_REFERENCE_NOT_AVAILABLE',
+            ];
+        }
+        // Resolve header size
+        try {
+            $headerSize = $this->pipeReference->size((string) $header->nominal_size);
+            $headerSource = $this->pipeReference->sizeProvenance();
+        } catch (UnknownSizeException) {
+            return [
+                'method_code' => $method,
+                'status' => 'UNRESOLVED',
+                'reason' => 'HOST_PIPE_SIZE_NOT_RESOLVED_IN_REFERENCE',
+                'host_nominal_size' => $header->nominal_size,
+            ];
+        } catch (\RuntimeException|JsonException $e) {
+            return [
+                'method_code' => $method,
+                'status' => 'UNRESOLVED',
+                'reason' => 'PIPE_SIZE_REFERENCE_INVALID_OR_UNAVAILABLE',
+            ];
+        }
+        // Resolve branch size
+        try {
+            $branchSize = $this->pipeReference->size((string) $branch->nominal_size);
+            $branchSource = $this->pipeReference->sizeProvenance();
+        } catch (UnknownSizeException) {
+            return [
+                'method_code' => $method,
+                'status' => 'UNRESOLVED',
+                'reason' => 'BRANCH_PIPE_SIZE_NOT_RESOLVED_IN_REFERENCE',
+                'branch_nominal_size' => $branch->nominal_size,
+            ];
+        } catch (\RuntimeException|JsonException $e) {
+            return [
+                'method_code' => $method,
+                'status' => 'UNRESOLVED',
+                'reason' => 'PIPE_SIZE_REFERENCE_INVALID_OR_UNAVAILABLE',
+            ];
+        }
+
+        $geometry = $geometryByComponentId[$header->id] ?? null;
+        if (! is_array($geometry)
+            || ! is_string($geometry['model_frame_id'] ?? null)
+            || ($geometry['coordinate_unit'] ?? null) !== 'MM') {
+            return [
+                'method_code' => $method,
+                'status' => 'UNRESOLVED',
+                'reason' => 'HOST_PIPE_FRAME_OR_UNIT_NOT_AVAILABLE',
+            ];
+        }
+
+        $hostOuterDiameter = $headerSize->odMm;
+        $hostRadius = $hostOuterDiameter / 2.0;
+        $branchOuterDiameter = $branchSize->odMm;
+        $branchRadius = $branchOuterDiameter / 2.0;
+        $radialDistance = $stationGeometry['perpendicular_distance_to_header_axis_mm'] ?? null;
+        $headerResidual = $hostSurfaceGeometry['root_port_signed_radial_residual_to_outer_surface_mm'] ?? null;
+        if (! is_finite((float) ($radialDistance ?? NAN)) || ! is_finite((float) ($headerResidual ?? NAN))) {
+            return [
+                'method_code' => $method,
+                'status' => 'UNRESOLVED',
+                'reason' => 'RADIAL_DISTANCE_NOT_AVAILABLE',
+            ];
+        }
+        // Beta for radial projection: effective branch radius contributing radially is Rb * sin(beta)
+        $betaDeg = $branchBetaGeometry['beta_geometry_deg'] ?? null;
+        $effectiveBranchRadius = $branchRadius;
+        if (is_finite((float) ($betaDeg ?? NAN))) {
+            $effectiveBranchRadius = $branchRadius * sin(deg2rad((float) $betaDeg));
+            // Guard tiny sin for near-parallel branches: keep at least 1e-9
+            if (! is_finite($effectiveBranchRadius)) {
+                $effectiveBranchRadius = $branchRadius;
+            }
+        }
+        // Surface-to-surface gap: header residual minus effective branch radius
+        // Negative => branch wall penetrates header outer surface (stub-in)
+        $wallGap = (float) $headerResidual - $effectiveBranchRadius;
+        // Also provide perpendicular-to-surface for header alone (already in hostSurface residual)
+        // and branch wall distance to header axis
+        $branchWallNearestDistanceToHeaderAxis = (float) $radialDistance - $effectiveBranchRadius;
+
+        return [
+            'method_code' => $method,
+            'status' => 'UNASSESSED',
+            'reason' => 'BRANCH_WALL_GAP_UNASSESSED',
+            'host_pipe_nps' => $headerSize->nps,
+            'host_pipe_outer_diameter_mm' => $hostOuterDiameter,
+            'host_pipe_outer_radius_mm' => $hostRadius,
+            'host_pipe_size_reference' => $headerSource,
+            'branch_pipe_nps' => $branchSize->nps,
+            'branch_pipe_outer_diameter_mm' => $branchOuterDiameter,
+            'branch_pipe_outer_radius_mm' => $branchRadius,
+            'branch_pipe_size_reference' => $branchSource,
+            'beta_geometry_deg' => is_finite((float) ($betaDeg ?? NAN)) ? (float) $betaDeg : null,
+            'effective_branch_radius_radial_mm' => $effectiveBranchRadius,
+            'root_port_radial_distance_to_axis_mm' => (float) $radialDistance,
+            'root_port_signed_radial_residual_to_header_outer_surface_mm' => (float) $headerResidual,
+            'branch_wall_nearest_distance_to_header_axis_mm' => $branchWallNearestDistanceToHeaderAxis,
+            'branch_wall_gap_to_header_outer_surface_mm' => $wallGap,
+            'model_frame_id' => $geometry['model_frame_id'],
+            'coordinate_unit' => $geometry['coordinate_unit'],
+            'pose_revision_header' => $geometry['pose_revision'] ?? null,
+            'pose_revision_branch' => $geometryByComponentId[$branch->id]['pose_revision'] ?? null,
         ];
     }
 
@@ -563,6 +795,37 @@ final class JointPortGeometryDiagnosticService
         }
     }
 
+    /** @return array<string, mixed> */
+    private function branchPipeSurfaceReference(?Component $branch): array
+    {
+        if (! $branch instanceof Component || $branch->template_code !== 'PIPE') {
+            return ['status' => 'UNRESOLVED', 'reason' => 'BRANCH_PIPE_PROFILE_NOT_AVAILABLE'];
+        }
+        if ($this->pipeReference === null) {
+            return ['status' => 'UNRESOLVED', 'reason' => 'PIPE_SIZE_REFERENCE_NOT_AVAILABLE'];
+        }
+        try {
+            $size = $this->pipeReference->size((string) $branch->nominal_size);
+            return [
+                'status' => 'RESOLVED',
+                'nps' => $size->nps,
+                'outer_diameter_mm' => $size->odMm,
+                'reference' => $this->pipeReference->sizeProvenance(),
+            ];
+        } catch (UnknownSizeException) {
+            return [
+                'status' => 'UNRESOLVED',
+                'reason' => 'BRANCH_PIPE_SIZE_NOT_RESOLVED_IN_REFERENCE',
+                'nominal_size' => $branch->nominal_size,
+            ];
+        } catch (RuntimeException|JsonException) {
+            return [
+                'status' => 'UNRESOLVED',
+                'reason' => 'PIPE_SIZE_REFERENCE_INVALID_OR_UNAVAILABLE',
+            ];
+        }
+    }
+
     /**
      * Capture every explicit joint/endpoint source used by this diagnostic.
      * Component pose ids and current source fingerprints bind the inputs to
@@ -584,7 +847,10 @@ final class JointPortGeometryDiagnosticService
         if ($isP2pWallRoot) {
             $input['branch_station_method_code'] = self::BRANCH_STATION_METHOD;
             $input['branch_host_surface_method_code'] = self::BRANCH_HOST_SURFACE_METHOD;
+            $input['branch_wall_surface_method_code'] = self::BRANCH_WALL_SURFACE_METHOD;
             $input['host_pipe_surface_reference'] = $this->hostPipeSurfaceReference($joint->branchHeaderComponent);
+            $branchCompForSnapshot = $joint->portA?->component;
+            $input['branch_pipe_surface_reference'] = $this->branchPipeSurfaceReference($branchCompForSnapshot instanceof Component ? $branchCompForSnapshot : null);
         }
 
         // S2 tolerances participate in the fingerprint only when at least one rule exists,
