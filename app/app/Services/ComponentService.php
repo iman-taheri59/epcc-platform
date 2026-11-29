@@ -105,7 +105,14 @@ final class ComponentService
 
             $size = $this->resolveSize($attributes['nominal_size'] ?? $line->nominal_size);
             $fittingSpecification = $this->resolveFittingSpecification($template, $attributes);
-            if (($fittingSpecification['endType'] ?? null) !== null) {
+            if ($template['code'] === 'OLET') {
+                // OLET RUN attaches to body (FA); branch end type is per qualifier, not a global end_type.
+                if (isset($fittingSpecification['branchEndType'])) {
+                    $attributes['branch_end_type'] = $fittingSpecification['branchEndType'];
+                }
+                // For socket/thread olets the component-level end_type would incorrectly override RUN FA.
+                // Do not set global end_type for OLET.
+            } elseif (($fittingSpecification['endType'] ?? null) !== null) {
                 // The B16.11 geometry slice is explicitly two-ended and does
                 // not infer or mix end preparations. Store the selected code
                 // on each generated port, not as a component/PMS class.
@@ -179,6 +186,16 @@ final class ComponentService
 
             $size = $this->resolveSize($nps);
 
+            $endType = $attributes['end_type'] ?? ($portDef['defaultEnd'] ?? null);
+            // OLET: RUN attaches to body (FA), BRANCH type per qualifier (BW/SW/TH). Global end_type must not override RUN FA.
+            if ($component->template_code === 'OLET') {
+                if ((int) $seq === 1) {
+                    $endType = 'FA';
+                } elseif ((int) $seq === 2 && isset($attributes['branch_end_type'])) {
+                    $branchMap = ['BW'=>'BW','SW'=>'SW','TH'=>'SC'];
+                    $endType = $branchMap[$attributes['branch_end_type']] ?? $attributes['branch_end_type'];
+                }
+            }
             Port::create([
                 'project_id' => $component->project_id,
                 'company_id' => $component->company_id,
@@ -188,7 +205,7 @@ final class ComponentService
                 'role' => (string) $portDef['role'],
                 'nominal_size' => $size?->nps,
                 'nominal_size_decimal' => $size?->npsDecimal,
-                'end_type' => $attributes['end_type'] ?? ($portDef['defaultEnd'] ?? null),
+                'end_type' => $endType,
                 'schedule' => $component->schedule,
                 'is_connected' => false,
             ]);
@@ -657,6 +674,78 @@ final class ComponentService
             }
 
             return ['standard' => 'B16.9', 'qualifier' => $qualifier, 'classDesignation' => null, 'endType' => null];
+        }
+
+        if ($templateCode === 'OLET') {
+            // OLET: MSS SP-97 integrally reinforced branch outlets.
+            // Qualifier selects type (WELDOLET=BW, SOCKOLET=SW, THREDOLET=TH, ELBOLET/NIPOLET=BW).
+            // Standard defaults to MSS SP-97 when not specified (preserves legacy unqualified OLETs).
+            if ($standard !== null && $standard !== 'MSS SP-97') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            // Allow empty qualifier for legacy OLETs placed without type (treated as WELDOLET/BW).
+            if ($qualifier !== '' && ! in_array($qualifier, ['WELDOLET','SOCKOLET','THREDOLET','ELBOLET','NIPOLET'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
+                ]);
+            }
+            $oletQualifier = $qualifier === '' ? null : $qualifier;
+            $branchEndByQualifier = [
+                'WELDOLET' => 'BW',
+                'ELBOLET' => 'BW',
+                'NIPOLET' => 'BW',
+                'SOCKOLET' => 'SW',
+                'THREDOLET' => 'TH',
+            ];
+            $branchEndType = $oletQualifier !== null ? ($branchEndByQualifier[$oletQualifier] ?? 'BW') : 'BW';
+
+            // Class: for SW/TH 3000/6000 required if standard is explicit MSS SP-97 and type is socket/thread.
+            // For BW (WELDOLET etc) MSS class is STD/XS/SCH160 which is not stored in integer column — class remains null and geometry defaults to STD.
+            if (in_array($branchEndType, ['SW','TH'], true)) {
+                // If legacy OLET without class, allow null and default later; but if standard explicit MSS SP-97, require class.
+                if ($standard === 'MSS SP-97' && $classDesignation === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_required'),
+                    ]);
+                }
+                if ($classDesignation !== null && ! in_array($classDesignation, [3000,6000], true)) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                    ]);
+                }
+                if ($endType !== null && $endType !== ($branchEndType === 'SW' ? 'SW' : 'SC')) {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                    ]);
+                }
+                $endTypeToStore = $branchEndType === 'SW' ? 'SW' : 'SC';
+            } else {
+                // BW branch — class is not stored (STD/XS/SCH160). Reject numeric classes.
+                if ($classDesignation !== null) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                    ]);
+                }
+                if ($endType !== null && $endType !== 'BW') {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                    ]);
+                }
+                $endTypeToStore = null; // RUN stays FA, BRANCH BW is template default; no component-level end_type needed
+            }
+
+            // Store MSS SP-97 for qualified olets, keep null for legacy unqualified to preserve old data.
+            $standardToStore = $oletQualifier !== null ? 'MSS SP-97' : $standard;
+
+            return [
+                'standard' => $standardToStore,
+                'qualifier' => $oletQualifier,
+                'classDesignation' => $classDesignation,
+                'endType' => $endTypeToStore,
+                'branchEndType' => $branchEndType,
+            ];
         }
 
         if (in_array($templateCode, ['COUPLING','UNION'], true)) {

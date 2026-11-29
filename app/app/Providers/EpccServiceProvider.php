@@ -11,6 +11,7 @@ use App\Support\Reference\FlangeRatingReference;
 use App\Support\Reference\ForgedFittingDimensions;
 use App\Support\Reference\ForgedFittingElbowDimensions;
 use App\Support\Reference\MaterialReference;
+use App\Support\Reference\OletDimensions;
 use App\Support\Reference\PipeReference;
 use App\Support\TenantContext;
 use App\Support\Units\UnitRegistry;
@@ -84,6 +85,15 @@ final class EpccServiceProvider extends ServiceProvider
         $this->app->singleton(
             ForgedFittingDimensions::class,
             fn (): ForgedFittingDimensions => new ForgedFittingDimensions(
+                (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
+                $this->app->make(PipeReference::class),
+            ),
+        );
+
+        // MSS SP-97 olets (SI Tables A2-A7, 184 rows) — integrally reinforced branch outlets.
+        $this->app->singleton(
+            OletDimensions::class,
+            fn (): OletDimensions => new OletDimensions(
                 (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
                 $this->app->make(PipeReference::class),
             ),

@@ -1,0 +1,2123 @@
+{
+  "refId": "olet-dimensions",
+  "version": "1.0.0",
+  "source": "MSS SP-97-2012, Tables A2 (SI), A3 (SI), A4 (SI), A5 (SI), A6 (SI), A7 (SI); transcribed from the user-supplied PDF with SHA-256 747ae08d210b041a2dad1cbd5abab014a0f8d6e6072b2883f564d7cc369ed284. USC Tables 2-7 pending. OLET outlet sizes DN 6-600 (NPS 1/8-24) for BW and DN 6-100 (NPS 1/8-4) for TH/SW, angles 90/45.",
+  "units": {
+    "length": "mm",
+    "system": "SI"
+  },
+  "standard": {
+    "code": "MSS SP-97",
+    "editionYear": 2012,
+    "title": "Integrally Reinforced Forged Branch Outlet Fittings — Socket Welding, Threaded and Buttwelding Ends",
+    "sourceTables": [
+      "Table A2",
+      "Table A3",
+      "Table A4",
+      "Table A5",
+      "Table A6",
+      "Table A7"
+    ],
+    "sourceTablesUsc": [
+      "Table 2",
+      "Table 3",
+      "Table 4",
+      "Table 5",
+      "Table 6",
+      "Table 7"
+    ],
+    "sourcePdfSha256": "747ae08d210b041a2dad1cbd5abab014a0f8d6e6072b2883f564d7cc369ed284"
+  },
+  "verified": false,
+  "readOn": "2026-11-29",
+  "notes": {
+    "coverage": "SI metric tables A2-A7 only; USC tables 2-7 contain same geometry in inches and are not transcribed. Branch outlet is the fitting's outlet (DN/outletNps); header (run) pipe size is not a tabulated dimension (see MSS Table 1 for size ranges).",
+    "endTypes": "BW = buttwelding, TH = threaded (NPT per B1.20.1), SW = socket welding (B per B16.11). Class for BW is STD/XS/SCH160; for TH/SW is 3000/6000.",
+    "dimensionA": "90°: A = Face of Fitting to Crotch (BW: Table A2, TH: Table A3 A Nom., SW: C Max. per Table A4). 45°: A = Top of Fitting to Run Pipe (A Min/A Max range per Tables A5-A7). Socket B is minimum socket depth per B16.11.",
+    "variantSemantics": "Table A2 distinguishes Reducing vs Full (branch vs header size) for Standard/XS/SCH160; TH/SW tables have no variant.",
+    "tolerances": "Tolerances: DN 6-20 ±0.8mm, 25-100 ±1.6mm, 125-300 ±3.2mm, 350-600 ±4.8mm (90° BW); DN 6-20 ±0.8mm, 25-100 ±1.6mm for TH/SW 90°; 45° tables have Min/Max range, not tolerance.",
+    "scope": "Unified OLET SI pack v1.0.0 contains 184 rows: A2 108 (BW 90) + A3 18 (TH 90) + A4 18 (SW 90) + A5 8 (BW 45) + A6 16 (TH 45) + A7 16 (SW 45). Outlet DN 6 (1/8) to DN 600 (24) for BW 90, DN 6-100 (1/8-4) for others. USC and Table 1 run-size correlation pending.",
+    "unitBasis": "Only SI millimeter tables A2-A7 are transcribed. USC inch tables are independent and not converted.",
+    "limitations": "Dimensions are nominal per MSS SP-97; reinforcement adequacy must be verified per piping code. This pack is not a CAD solid or weld procedure."
+  },
+  "coverage": [
+    {
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "outletNps": [
+        "1/8",
+        "1/4",
+        "3/8",
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2",
+        "2 1/2",
+        "3",
+        "3 1/2",
+        "4",
+        "5",
+        "6",
+        "8",
+        "10",
+        "12",
+        "14",
+        "16",
+        "18",
+        "20",
+        "24"
+      ]
+    },
+    {
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "outletNps": [
+        "1/8",
+        "1/4",
+        "3/8",
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2",
+        "2 1/2",
+        "3",
+        "3 1/2",
+        "4",
+        "5",
+        "6",
+        "8",
+        "10",
+        "12",
+        "14",
+        "16",
+        "18",
+        "20",
+        "24"
+      ]
+    },
+    {
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "outletNps": [
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2",
+        "2 1/2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    {
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "outletNps": [
+        "1/8",
+        "1/4",
+        "3/8",
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2",
+        "2 1/2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "outletNps": [
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2"
+      ]
+    },
+    {
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "outletNps": [
+        "1/8",
+        "1/4",
+        "3/8",
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2",
+        "2 1/2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "outletNps": [
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2"
+      ]
+    },
+    {
+      "angleDeg": 45,
+      "endType": "BW",
+      "classDesignation": "STD/XS",
+      "outletNps": [
+        "1/4",
+        "3/8",
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2"
+      ]
+    },
+    {
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "outletNps": [
+        "1/4",
+        "3/8",
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2"
+      ]
+    },
+    {
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "outletNps": [
+        "1/4",
+        "3/8",
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2"
+      ]
+    },
+    {
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "outletNps": [
+        "1/4",
+        "3/8",
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2"
+      ]
+    },
+    {
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "outletNps": [
+        "1/4",
+        "3/8",
+        "1/2",
+        "3/4",
+        "1",
+        "1 1/4",
+        "1 1/2",
+        "2"
+      ]
+    }
+  ],
+  "dimensions": [
+    {
+      "outletDn": 6,
+      "outletNps": "1/8",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 15.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 6,
+      "outletNps": "1/8",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 15.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 8,
+      "outletNps": "1/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 15.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 8,
+      "outletNps": "1/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 15.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 10,
+      "outletNps": "3/8",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 19.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 10,
+      "outletNps": "3/8",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 19.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 19.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 19.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 19.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 19.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 28.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 28.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 22.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 22.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 22.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 22.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 31.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 31.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 26.9,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 26.9,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 26.9,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 26.9,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 38.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 38.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 31.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 31.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 31.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 31.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 44.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 44.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 33.3,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 33.3,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 33.3,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 33.3,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 50.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 50.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 38.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 38.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 38.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 38.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 55.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 55.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 65,
+      "outletNps": "2 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 41.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 65,
+      "outletNps": "2 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 41.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 65,
+      "outletNps": "2 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 41.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 65,
+      "outletNps": "2 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 41.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 65,
+      "outletNps": "2 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 62.0,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 65,
+      "outletNps": "2 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 62.0,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 80,
+      "outletNps": "3",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 44.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 80,
+      "outletNps": "3",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 44.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 80,
+      "outletNps": "3",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 44.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 80,
+      "outletNps": "3",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 44.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 80,
+      "outletNps": "3",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 73.2,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 80,
+      "outletNps": "3",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 73.2,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 90,
+      "outletNps": "3 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 47.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 90,
+      "outletNps": "3 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 50.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 90,
+      "outletNps": "3 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 47.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 90,
+      "outletNps": "3 1/2",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 50.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 100,
+      "outletNps": "4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 50.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 100,
+      "outletNps": "4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 50.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 100,
+      "outletNps": "4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 50.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 100,
+      "outletNps": "4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 50.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 100,
+      "outletNps": "4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 84.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 100,
+      "outletNps": "4",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 84.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 125,
+      "outletNps": "5",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 57.2,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 125,
+      "outletNps": "5",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 57.2,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 125,
+      "outletNps": "5",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 57.2,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 125,
+      "outletNps": "5",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 57.2,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 125,
+      "outletNps": "5",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 93.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 125,
+      "outletNps": "5",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 93.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 150,
+      "outletNps": "6",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 60.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 150,
+      "outletNps": "6",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 60.4,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 150,
+      "outletNps": "6",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 77.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 150,
+      "outletNps": "6",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 77.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 150,
+      "outletNps": "6",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Reducing",
+      "aMm": 104.6,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 150,
+      "outletNps": "6",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "SCH160",
+      "variant": "Full",
+      "aMm": 104.6,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 200,
+      "outletNps": "8",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 69.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 200,
+      "outletNps": "8",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 69.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 200,
+      "outletNps": "8",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 98.6,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 200,
+      "outletNps": "8",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 98.6,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 250,
+      "outletNps": "10",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 77.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 250,
+      "outletNps": "10",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 77.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 250,
+      "outletNps": "10",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 93.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 250,
+      "outletNps": "10",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 88.9,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 300,
+      "outletNps": "12",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 85.9,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 300,
+      "outletNps": "12",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 85.9,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 300,
+      "outletNps": "12",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 103.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 300,
+      "outletNps": "12",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 100.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 350,
+      "outletNps": "14",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 88.9,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 350,
+      "outletNps": "14",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 88.9,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 350,
+      "outletNps": "14",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 100.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 350,
+      "outletNps": "14",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 104.6,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 400,
+      "outletNps": "16",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 93.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 400,
+      "outletNps": "16",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 93.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 400,
+      "outletNps": "16",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 106.2,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 400,
+      "outletNps": "16",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 112.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 450,
+      "outletNps": "18",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 96.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 450,
+      "outletNps": "18",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 103.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 450,
+      "outletNps": "18",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 111.2,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 450,
+      "outletNps": "18",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 119.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 500,
+      "outletNps": "20",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 101.6,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 500,
+      "outletNps": "20",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 117.3,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 500,
+      "outletNps": "20",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 119.1,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 500,
+      "outletNps": "20",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 127.0,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 600,
+      "outletNps": "24",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Reducing",
+      "aMm": 115.8,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 600,
+      "outletNps": "24",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "STD",
+      "variant": "Full",
+      "aMm": 136.6,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 600,
+      "outletNps": "24",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Reducing",
+      "aMm": 139.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 600,
+      "outletNps": "24",
+      "angleDeg": 90,
+      "endType": "BW",
+      "classDesignation": "XS",
+      "variant": "Full",
+      "aMm": 139.7,
+      "sourceTable": "Table A2"
+    },
+    {
+      "outletDn": 6,
+      "outletNps": "1/8",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 19.0,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 8,
+      "outletNps": "1/4",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 19.0,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 10,
+      "outletNps": "3/8",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 20.6,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 25.4,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMm": 31.8,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 26.9,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMm": 36.6,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 33.3,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMm": 39.6,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 33.3,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMm": 41.1,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 35.0,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMm": 42.3,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 38.1,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMm": 52.3,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 65,
+      "outletNps": "2 1/2",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 46.0,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 80,
+      "outletNps": "3",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 50.8,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 100,
+      "outletNps": "4",
+      "angleDeg": 90,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMm": 57.2,
+      "sourceTable": "Table A3"
+    },
+    {
+      "outletDn": 6,
+      "outletNps": "1/8",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 9.5,
+      "cMaxMm": 11,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 8,
+      "outletNps": "1/4",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 9.5,
+      "cMaxMm": 11,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 10,
+      "outletNps": "3/8",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 9.5,
+      "cMaxMm": 13,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 9.5,
+      "cMaxMm": 16,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 9.5,
+      "cMaxMm": 24,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 12.5,
+      "cMaxMm": 16,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 12.5,
+      "cMaxMm": 26,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 12.5,
+      "cMaxMm": 23,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 12.5,
+      "cMaxMm": 29,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 12.5,
+      "cMaxMm": 23,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 12.5,
+      "cMaxMm": 31,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 12.5,
+      "cMaxMm": 24,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 12.5,
+      "cMaxMm": 32,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 16.0,
+      "cMaxMm": 24,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 16.0,
+      "cMaxMm": 37,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 65,
+      "outletNps": "2 1/2",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 16.0,
+      "cMaxMm": 26,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 80,
+      "outletNps": "3",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 16.0,
+      "cMaxMm": 31,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 100,
+      "outletNps": "4",
+      "angleDeg": 90,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 19.0,
+      "cMaxMm": 31,
+      "sourceTable": "Table A4"
+    },
+    {
+      "outletDn": 8,
+      "outletNps": "1/4",
+      "angleDeg": 45,
+      "endType": "BW",
+      "classDesignation": "STD/XS",
+      "aMinMm": 38.1,
+      "aMaxMm": 42.9,
+      "sourceTable": "Table A5"
+    },
+    {
+      "outletDn": 10,
+      "outletNps": "3/8",
+      "angleDeg": 45,
+      "endType": "BW",
+      "classDesignation": "STD/XS",
+      "aMinMm": 38.1,
+      "aMaxMm": 42.9,
+      "sourceTable": "Table A5"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 45,
+      "endType": "BW",
+      "classDesignation": "STD/XS",
+      "aMinMm": 38.1,
+      "aMaxMm": 42.9,
+      "sourceTable": "Table A5"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 45,
+      "endType": "BW",
+      "classDesignation": "STD/XS",
+      "aMinMm": 44.5,
+      "aMaxMm": 50.8,
+      "sourceTable": "Table A5"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 45,
+      "endType": "BW",
+      "classDesignation": "STD/XS",
+      "aMinMm": 54.0,
+      "aMaxMm": 65.1,
+      "sourceTable": "Table A5"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 45,
+      "endType": "BW",
+      "classDesignation": "STD/XS",
+      "aMinMm": 54.0,
+      "aMaxMm": 65.1,
+      "sourceTable": "Table A5"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 45,
+      "endType": "BW",
+      "classDesignation": "STD/XS",
+      "aMinMm": 63.5,
+      "aMaxMm": 69.9,
+      "sourceTable": "Table A5"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 45,
+      "endType": "BW",
+      "classDesignation": "STD/XS",
+      "aMinMm": 73.0,
+      "aMaxMm": 88.9,
+      "sourceTable": "Table A5"
+    },
+    {
+      "outletDn": 8,
+      "outletNps": "1/4",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMinMm": 38.1,
+      "aMaxMm": 42.9,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 8,
+      "outletNps": "1/4",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMinMm": 38.9,
+      "aMaxMm": 47.6,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 10,
+      "outletNps": "3/8",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMinMm": 38.1,
+      "aMaxMm": 42.9,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 10,
+      "outletNps": "3/8",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMinMm": 38.9,
+      "aMaxMm": 47.6,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMinMm": 38.1,
+      "aMaxMm": 44.5,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMinMm": 46.0,
+      "aMaxMm": 55.6,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMinMm": 46.0,
+      "aMaxMm": 50.8,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMinMm": 54.0,
+      "aMaxMm": 63.5,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMinMm": 54.0,
+      "aMaxMm": 63.5,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMinMm": 61.1,
+      "aMaxMm": 73.0,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMinMm": 61.1,
+      "aMaxMm": 76.2,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMinMm": 65.1,
+      "aMaxMm": 77.8,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMinMm": 63.5,
+      "aMaxMm": 76.2,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMinMm": 78.6,
+      "aMaxMm": 85.7,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "3000",
+      "aMinMm": 76.2,
+      "aMaxMm": 84.1,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 45,
+      "endType": "TH",
+      "classDesignation": "6000",
+      "aMinMm": 78.6,
+      "aMaxMm": 104.8,
+      "sourceTable": "Table A6"
+    },
+    {
+      "outletDn": 8,
+      "outletNps": "1/4",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 9.5,
+      "aMinMm": 38.1,
+      "aMaxMm": 42.9,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 8,
+      "outletNps": "1/4",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 9.5,
+      "aMinMm": 38.9,
+      "aMaxMm": 47.6,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 10,
+      "outletNps": "3/8",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 9.5,
+      "aMinMm": 38.1,
+      "aMaxMm": 42.9,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 10,
+      "outletNps": "3/8",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 9.5,
+      "aMinMm": 38.9,
+      "aMaxMm": 47.6,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 9.5,
+      "aMinMm": 38.1,
+      "aMaxMm": 44.5,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 15,
+      "outletNps": "1/2",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 9.5,
+      "aMinMm": 46.0,
+      "aMaxMm": 55.6,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 12.5,
+      "aMinMm": 46.0,
+      "aMaxMm": 50.8,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 20,
+      "outletNps": "3/4",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 12.5,
+      "aMinMm": 54.0,
+      "aMaxMm": 63.5,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 12.5,
+      "aMinMm": 54.0,
+      "aMaxMm": 63.5,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 25,
+      "outletNps": "1",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 12.5,
+      "aMinMm": 61.1,
+      "aMaxMm": 73.0,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 12.5,
+      "aMinMm": 61.1,
+      "aMaxMm": 76.2,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 32,
+      "outletNps": "1 1/4",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 12.5,
+      "aMinMm": 65.1,
+      "aMaxMm": 77.8,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 12.5,
+      "aMinMm": 63.5,
+      "aMaxMm": 76.2,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 40,
+      "outletNps": "1 1/2",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 12.5,
+      "aMinMm": 78.6,
+      "aMaxMm": 85.7,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "3000",
+      "bMinMm": 16.0,
+      "aMinMm": 76.2,
+      "aMaxMm": 84.1,
+      "sourceTable": "Table A7"
+    },
+    {
+      "outletDn": 50,
+      "outletNps": "2",
+      "angleDeg": 45,
+      "endType": "SW",
+      "classDesignation": "6000",
+      "bMinMm": 16.0,
+      "aMinMm": 78.6,
+      "aMaxMm": 104.8,
+      "sourceTable": "Table A7"
+    }
+  ],
+  "pendingTables": [
+    "Table 2",
+    "Table 3",
+    "Table 4",
+    "Table 5",
+    "Table 6",
+    "Table 7",
+    "Table 1 (run/outlet correlation)"
+  ],
+  "notBuiltYet": {
+    "tables": [
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "1"
+    ],
+    "reason": "USC inch tables 2-7 and Table 1 run-size correlation not yet transcribed; SI tables A2-A7 are primary."
+  }
+}

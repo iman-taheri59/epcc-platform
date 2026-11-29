@@ -15,6 +15,7 @@ use App\Support\LineReleaseState;
 use App\Support\Reference\FittingDimensions;
 use App\Support\Reference\ForgedFittingDimensions;
 use App\Support\Reference\ForgedFittingElbowDimensions;
+use App\Support\Reference\OletDimensions;
 use App\Support\Reference\PipeReference;
 use App\Support\TenantContext;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +30,7 @@ final class ComponentPoseService
         private readonly FittingDimensions $fittingDimensions,
         private readonly ForgedFittingElbowDimensions $forgedElbowDimensions,
         private readonly ForgedFittingDimensions $forgedFittingDimensions,
+        private readonly OletDimensions $oletDimensions,
         private readonly PipeReference $pipeReference,
         private readonly TenantContext $tenant,
         private readonly AuthorizationPipeline $authz,
@@ -478,6 +480,7 @@ final class ComponentPoseService
             'STUB_END',
             'COUPLING',
             'UNION',
+            'OLET',
         ], true);
     }
 
@@ -508,6 +511,7 @@ final class ComponentPoseService
             'REDUCER' => $this->resolveReducerGeometryProfile($component),
             'STUB_END' => $this->resolveStubEndGeometryProfile($component),
             'COUPLING', 'UNION' => $this->resolveCouplingGeometryProfile($component),
+            'OLET' => $this->resolveOletGeometryProfile($component),
             default => throw new InvalidArgumentException('No sourced component geometry profile is defined.'),
         };
     }
@@ -653,6 +657,15 @@ final class ComponentPoseService
         );
     }
 
+    /** @return array<string,mixed> */
+    private function resolveOletGeometryProfile(Component $component): array
+    {
+        return OletGeometryProfile::resolveForComponent(
+            $component,
+            $this->oletDimensions,
+        );
+    }
+
     private function assertProfilePortShape(Component $component): void
     {
         if (! $this->profilePortShapeMatches($component)) {
@@ -695,6 +708,13 @@ final class ComponentPoseService
             return $actual === [
                 ['seq' => 1, 'role' => 'RUN'],
                 ['seq' => 2, 'role' => 'RUN'],
+            ];
+        }
+
+        if ($component->template_code === 'OLET') {
+            return $actual === [
+                ['seq' => 1, 'role' => 'RUN'],
+                ['seq' => 2, 'role' => 'BRANCH'],
             ];
         }
 
