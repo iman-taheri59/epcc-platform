@@ -155,6 +155,7 @@ final class JointGeometryDiagnosticRevisionService
                     'branch_beta_geometry',
                     'branch_station_geometry',
                     'branch_host_surface_geometry',
+                    'branch_wall_surface_geometry',
                     // S2 tolerance attribution for TWO_PORT top-level PASS/FAIL
                     'tolerance_rule_id',
                     'tolerance_source_ref',
