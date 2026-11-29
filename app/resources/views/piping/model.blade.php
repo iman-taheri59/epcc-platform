@@ -795,6 +795,101 @@
     </tbody>
   </table>
 
+  {{-- S2: per-family pose tolerance rules (ADR-061 §5) — safe Blade: no "/" inside {{ }} and no in_array --}}
+  <div style="margin-top:24px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);">
+    <h2 style="margin:0 0 4px;font-size:15px;">
+      @if($lang === 'fa')
+        تلرانس‌های پذیرش
+      @else
+        Acceptance tolerances
+      @endif
+      <span style="font-weight:400;font-size:11.5px;color:var(--muted);">pose-derived diagnostics</span>
+    </h2>
+    <p style="color:var(--muted);font-size:11.5px;margin:0 0 10px;line-height:1.6;">
+      @if($lang === 'fa')
+        هر ردیف یک خانوادهٔ تشخیص را پوشش می‌دهد (TWO_PORT: gap و انحراف محور؛ BRANCH_BETA: اختلاف β؛ BRANCH_STATION: overrun و فاصله تا محور؛ HOST_SURFACE: باقیماندهٔ شعاعی). بدون ردیف، تشخیص همان خانواده UNASSESSED می‌ماند (ADR-061 §5). هر ردیف باید مرجع منبع صریح (مثلاً B31.3 para 328.4.3) داشته باشد؛ پیش‌فرض سراسری ساخته نمی‌شود. پیشنهاد B31.3: Hi-Lo 1.6mm و lateral flange 1.5mm.
+      @else
+        Each row scopes one diagnostic family (TWO_PORT: gap plus axis; BRANCH_BETA: beta delta; BRANCH_STATION: overrun plus point to axis; HOST_SURFACE: radial residual). Without a row that family stays UNASSESSED (ADR-061 section 5). Every row must cite an explicit source (e.g. B31.3 para 328.4.3); no global default is invented. B31.3 suggestions: Hi-Lo 1.6mm, flange lateral 1.5mm.
+      @endif
+    </p>
+    @if(!empty($poseToleranceRules) && count($poseToleranceRules) > 0)
+      <table style="width:100%;font-size:12px;border-collapse:collapse;margin-bottom:10px;">
+        <thead><tr style="color:var(--muted);text-align:start;"><th>Type</th><th>Tolerances</th><th>Source</th><th></th></tr></thead>
+        <tbody>
+        @foreach($poseToleranceRules as $rule)
+          <tr style="border-top:1px solid var(--line);">
+            <td class="mono"><bdi>{{ $rule->diagnostic_type }}</bdi></td>
+            <td>
+              @if($rule->max_gap_mm !== null) gap ≤ {{ $rule->max_gap_mm }}mm @endif
+              @if($rule->max_axis_deviation_deg !== null) axis ≤ {{ $rule->max_axis_deviation_deg }}° @endif
+              @if($rule->max_beta_delta_deg !== null) betaDelta ≤ {{ $rule->max_beta_delta_deg }}° @endif
+              @if($rule->max_station_overrun_mm !== null) overrun ≤ {{ $rule->max_station_overrun_mm }}mm @endif
+              @if($rule->max_point_to_axis_mm !== null) pt to axis ≤ {{ $rule->max_point_to_axis_mm }}mm @endif
+              @if($rule->max_station_delta_mm !== null) stationDelta ≤ {{ $rule->max_station_delta_mm }}mm @endif
+              @if($rule->max_radial_residual_mm !== null) radial ≤ {{ $rule->max_radial_residual_mm }}mm @endif
+            </td>
+            <td><small>{{ $rule->source_ref }} @if($rule->source_edition) <span style="color:var(--muted);">({{ $rule->source_edition }})</span> @endif</small></td>
+            <td>
+              @if($canMaintainModel)
+              <form method="POST" action="/projects/{{ $project->code }}/piping/pose-tolerances/{{ $rule->diagnostic_type }}/delete?{{ http_build_query($q) }}" style="display:inline;">
+                @csrf
+                <input type="hidden" name="piping_line_id" value="{{ $line->id }}">
+                <button type="submit" style="padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font-size:11px;cursor:pointer;">
+                  @if($lang === 'fa') حذف @else Remove @endif
+                </button>
+              </form>
+              @endif
+            </td>
+          </tr>
+        @endforeach
+        </tbody>
+      </table>
+    @else
+      <p style="color:var(--muted);font-size:12px;margin:0 0 10px;">
+        @if($lang === 'fa') هنوز تلرانسی ثبت نشده؛ همهٔ تشخیص‌ها UNASSESSED می‌مانند. @else No tolerances yet; all checks remain UNASSESSED. @endif
+      </p>
+    @endif
+    @if($canMaintainModel)
+    <details style="margin-top:8px;"><summary style="cursor:pointer;font-size:13px;">
+      @if($lang === 'fa') ثبت یا به‌روزرسانی تلرانس @else Define or update tolerance @endif
+    </summary>
+      <form method="POST" action="/projects/{{ $project->code }}/piping/pose-tolerances?{{ http_build_query($q) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-top:10px;">
+        @csrf
+        <input type="hidden" name="piping_line_id" value="{{ $line->id }}">
+        <label style="font-size:12px;color:var(--muted);">Type
+          <select name="diagnostic_type" required style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;">
+            <option value="TWO_PORT">TWO_PORT (gap plus axis)</option>
+            <option value="BRANCH_BETA">BRANCH_BETA (beta delta)</option>
+            <option value="BRANCH_STATION">BRANCH_STATION (station plus point to axis)</option>
+            <option value="HOST_SURFACE">HOST_SURFACE (radial)</option>
+          </select>
+        </label>
+        <label style="font-size:11px;color:var(--muted);">max_gap_mm <input name="max_gap_mm" type="number" step="0.001" min="0.001" placeholder="e.g. 1.6" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;"></label>
+        <label style="font-size:11px;color:var(--muted);">max_axis_deviation_deg <input name="max_axis_deviation_deg" type="number" step="0.001" min="0.001" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;"></label>
+        <label style="font-size:11px;color:var(--muted);">max_beta_delta_deg <input name="max_beta_delta_deg" type="number" step="0.001" min="0.001" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;"></label>
+        <label style="font-size:11px;color:var(--muted);">max_station_overrun_mm <input name="max_station_overrun_mm" type="number" step="0.001" min="0.001" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;"></label>
+        <label style="font-size:11px;color:var(--muted);">max_point_to_axis_mm <input name="max_point_to_axis_mm" type="number" step="0.001" min="0.001" placeholder="e.g. 1.5" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;"></label>
+        <label style="font-size:11px;color:var(--muted);">max_station_delta_mm <input name="max_station_delta_mm" type="number" step="0.001" min="0.001" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;"></label>
+        <label style="font-size:11px;color:var(--muted);">max_radial_residual_mm <input name="max_radial_residual_mm" type="number" step="0.001" min="0.001" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;"></label>
+        <label style="font-size:12px;color:var(--muted);grid-column:span 2;">source_ref *
+          <input name="source_ref" required maxlength="256" placeholder="e.g. ASME B31.3 para 328.4.3 (2022)" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;">
+        </label>
+        <label style="font-size:11px;color:var(--muted);">source_edition <input name="source_edition" maxlength="32" placeholder="2022" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;"></label>
+        <label style="font-size:11px;color:var(--muted);grid-column:span 2;">notes <input name="notes" maxlength="4000" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;"></label>
+        <div style="grid-column:1/-1;">
+          <button type="submit" style="padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:12px;cursor:pointer;">
+            @if($lang === 'fa') ذخیره تلرانس @else Save tolerance @endif
+          </button>
+          <small style="color:var(--muted);margin-inline-start:8px;">
+            @if($lang === 'fa') حداقل یک تلرانس مقداردهی شود. @else At least one tolerance must be set. @endif
+          </small>
+        </div>
+      </form>
+    </details>
+    @endif
+  </div>
+
+
   {{-- ------------------------------------------------------- joints ----- --}}
   <h2 style="margin-top:28px;font-size:16px;">{{ $L('joints') }}
     <span style="font-weight:400;font-size:11.5px;color:var(--muted);margin-inline-start:10px;">
