@@ -8,6 +8,7 @@ use App\Models\Joint;
 use App\Models\JointGeometryDiagnosticRevision;
 use App\Models\PipingLine;
 use App\Models\Project;
+use App\Models\ProjectPoseToleranceRule;
 use App\Models\User;
 use App\Support\AuthorizationPipeline;
 use App\Support\LineReleaseState;
@@ -98,7 +99,14 @@ final class JointGeometryDiagnosticRevisionService
                 $actor,
                 $geometryComponents,
             );
-            $diagnosticById = $this->diagnostics->forJoints($joints, $geometryByComponentId);
+            // S2 tolerances are project-scoped; changing them must yield a new
+            // diagnostic revision (the fingerprint covers them).
+            $toleranceRules = ProjectPoseToleranceRule::query()
+                ->where('project_id', $lockedProject->id)
+                ->get()
+                ->keyBy('diagnostic_type')
+                ->all();
+            $diagnosticById = $this->diagnostics->forJoints($joints, $geometryByComponentId, $toleranceRules);
 
             $saved = [];
             foreach ($joints as $lockedJoint) {
@@ -127,9 +135,9 @@ final class JointGeometryDiagnosticRevisionService
 
                 $status = $diagnostic['status'] ?? null;
                 $reason = $diagnostic['reason'] ?? null;
-                if (! in_array($status, ['UNASSESSED', 'UNRESOLVED', 'STALE'], true)
+                if (! in_array($status, ['UNASSESSED', 'UNRESOLVED', 'STALE', 'PASS', 'FAIL'], true)
                     || ! is_string($reason) || $reason === '') {
-                    throw new InvalidArgumentException('A diagnostic snapshot cannot contain an acceptance verdict.');
+                    throw new InvalidArgumentException('A diagnostic snapshot status must be UNASSESSED, UNRESOLVED, STALE, PASS or FAIL.');
                 }
 
                 $revision = ($latest?->revision ?? 0) + 1;
@@ -147,6 +155,12 @@ final class JointGeometryDiagnosticRevisionService
                     'branch_beta_geometry',
                     'branch_station_geometry',
                     'branch_host_surface_geometry',
+                    // S2 tolerance attribution for TWO_PORT top-level PASS/FAIL
+                    'tolerance_rule_id',
+                    'tolerance_source_ref',
+                    'tolerance_max_gap_mm',
+                    'tolerance_max_axis_deviation_deg',
+                    'tolerance_failed_dimensions',
                 ] as $key) {
                     if (array_key_exists($key, $diagnostic)) {
                         $payload[$key] = $diagnostic[$key];

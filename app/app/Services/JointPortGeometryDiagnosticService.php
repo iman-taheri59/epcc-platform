@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Component;
 use App\Models\Joint;
 use App\Models\Port;
+use App\Models\ProjectPoseToleranceRule;
 use App\Support\Reference\Exceptions\UnknownSizeException;
 use App\Support\Reference\PipeReference;
 use InvalidArgumentException;
@@ -39,15 +40,22 @@ final class JointPortGeometryDiagnosticService
      *
      * @param  iterable<Joint>  $joints
      * @param  array<string, array<string, mixed>>  $geometryByComponentId
+     * @param  array<string, ProjectPoseToleranceRule|array<string,mixed>>  $toleranceRules  keyed by diagnostic_type (TWO_PORT, BRANCH_BETA, etc.)
      * @return array<string, array<string, mixed>> keyed by joint UUID
      */
-    public function forJoints(iterable $joints, array $geometryByComponentId): array
+    public function forJoints(iterable $joints, array $geometryByComponentId, array $toleranceRules = []): array
     {
         $diagnostics = [];
 
         foreach ($joints as $joint) {
-            $inputSnapshot = $this->inputSnapshot($joint, $geometryByComponentId);
+            // Tolerance rules are part of the source contract (S2): changing them
+            // must invalidate the fingerprint so a new PASS/FAIL revision is captured.
+            $inputSnapshot = $this->inputSnapshot($joint, $geometryByComponentId, $toleranceRules);
             $diagnostic = $this->forJoint($joint, $geometryByComponentId);
+
+            // Attach per-type tolerance assessment (S2) — without a rule it stays UNASSESSED.
+            $diagnostic = $this->assessWithTolerances($diagnostic, $toleranceRules);
+
             $diagnostic['method_code'] = self::METHOD;
             $diagnostic['source_fingerprint'] = hash(
                 'sha256',
@@ -58,6 +66,19 @@ final class JointPortGeometryDiagnosticService
         }
 
         return $diagnostics;
+    }
+
+    /**
+     * Backward-compatible alias that was previously the only entry point.
+     *
+     * @param  iterable<Joint>  $joints
+     * @param  array<string, array<string, mixed>>  $geometryByComponentId
+     * @param  array<string, ProjectPoseToleranceRule|array<string,mixed>>  $toleranceRules
+     * @return array<string, array<string, mixed>>
+     */
+    public function forJointsWithTolerances(iterable $joints, array $geometryByComponentId, array $toleranceRules): array
+    {
+        return $this->forJoints($joints, $geometryByComponentId, $toleranceRules);
     }
 
     /** @param array<string, array<string, mixed>> $geometryByComponentId */
@@ -546,11 +567,13 @@ final class JointPortGeometryDiagnosticService
      * Capture every explicit joint/endpoint source used by this diagnostic.
      * Component pose ids and current source fingerprints bind the inputs to
      * immutable pose/frame revisions without changing topology or ownership.
+     * S2 pose tolerances are part of the source contract as well (ADR-061 §5).
      *
      * @param  array<string, array<string, mixed>>  $geometryByComponentId
+     * @param  array<string, ProjectPoseToleranceRule|array<string,mixed>>  $toleranceRules
      * @return array<string, mixed>
      */
-    private function inputSnapshot(Joint $joint, array $geometryByComponentId): array
+    private function inputSnapshot(Joint $joint, array $geometryByComponentId, array $toleranceRules = []): array
     {
         $isP2pWallRoot = $this->isP2pWallRoot($joint);
         $input = [
@@ -562,6 +585,13 @@ final class JointPortGeometryDiagnosticService
             $input['branch_station_method_code'] = self::BRANCH_STATION_METHOD;
             $input['branch_host_surface_method_code'] = self::BRANCH_HOST_SURFACE_METHOD;
             $input['host_pipe_surface_reference'] = $this->hostPipeSurfaceReference($joint->branchHeaderComponent);
+        }
+
+        // S2 tolerances participate in the fingerprint only when at least one rule exists,
+        // so existing captures without any tolerance rule remain CURRENT (backwards compat).
+        $toleranceSnapshot = $this->toleranceRulesSnapshot($toleranceRules);
+        if ($toleranceSnapshot !== []) {
+            $input['pose_tolerance_rules'] = $toleranceSnapshot;
         }
 
         return $input + [
@@ -596,6 +626,52 @@ final class JointPortGeometryDiagnosticService
                 $geometryByComponentId,
             ),
         ];
+    }
+
+    /**
+     * Deterministic snapshot of the per-type tolerance rules for fingerprinting.
+     * Sorted by diagnostic_type so hash is order-independent.
+     *
+     * @param  array<string, ProjectPoseToleranceRule|array<string,mixed>>  $toleranceRules
+     * @return list<array<string, mixed>>
+     */
+    private function toleranceRulesSnapshot(array $toleranceRules): array
+    {
+        if ($toleranceRules === []) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($toleranceRules as $type => $rule) {
+            // Support both model instances and plain arrays (unit tests).
+            if ($rule instanceof ProjectPoseToleranceRule) {
+                $normalized[] = [
+                    'diagnostic_type' => $rule->diagnostic_type,
+                    'max_gap_mm' => $rule->max_gap_mm === null ? null : round((float) $rule->max_gap_mm, 3),
+                    'max_axis_deviation_deg' => $rule->max_axis_deviation_deg === null ? null : round((float) $rule->max_axis_deviation_deg, 3),
+                    'max_beta_delta_deg' => $rule->max_beta_delta_deg === null ? null : round((float) $rule->max_beta_delta_deg, 3),
+                    'max_station_overrun_mm' => $rule->max_station_overrun_mm === null ? null : round((float) $rule->max_station_overrun_mm, 3),
+                    'max_point_to_axis_mm' => $rule->max_point_to_axis_mm === null ? null : round((float) $rule->max_point_to_axis_mm, 3),
+                    'max_station_delta_mm' => $rule->max_station_delta_mm === null ? null : round((float) $rule->max_station_delta_mm, 3),
+                    'max_radial_residual_mm' => $rule->max_radial_residual_mm === null ? null : round((float) $rule->max_radial_residual_mm, 3),
+                    'source_ref' => $rule->source_ref,
+                    'source_edition' => $rule->source_edition,
+                ];
+            } elseif (is_array($rule)) {
+                $entry = ['diagnostic_type' => (string) $type];
+                foreach (['max_gap_mm','max_axis_deviation_deg','max_beta_delta_deg','max_station_overrun_mm','max_point_to_axis_mm','max_station_delta_mm','max_radial_residual_mm','source_ref','source_edition','id'] as $k) {
+                    if (array_key_exists($k, $rule)) {
+                        $entry[$k] = $rule[$k];
+                    }
+                }
+                // For plain-array rules keep only tolerance-relevant keys
+                $normalized[] = $entry;
+            }
+        }
+
+        usort($normalized, static fn (array $a, array $b): int => strcmp((string) ($a['diagnostic_type'] ?? ''), (string) ($b['diagnostic_type'] ?? '')));
+
+        return $normalized;
     }
 
     /**
@@ -700,6 +776,230 @@ final class JointPortGeometryDiagnosticService
         }
 
         return null;
+    }
+
+    /**
+     * Apply per-type tolerance rules (S2) to turn UNASSESSED into PASS/FAIL.
+     * Without a rule the diagnostic stays UNASSESSED; with a rule each residual
+     * is compared as |residual| <= max. At least one residual exceeding the
+     * configured maximum yields FAIL, otherwise PASS. The source citation is
+     * preserved in the result for auditability.
+     *
+     * @param  array<string, mixed>  $diagnostic
+     * @param  array<string, ProjectPoseToleranceRule|array<string,mixed>>  $toleranceRules
+     * @return array<string, mixed>
+     */
+    private function assessWithTolerances(array $diagnostic, array $toleranceRules): array
+    {
+        // Top-level two-port gap/axis
+        if (($diagnostic['status'] ?? null) === 'UNASSESSED'
+            && ($diagnostic['reason'] ?? null) === 'NO_ACCEPTANCE_RULE') {
+            $rule = $this->normalizeRule($toleranceRules['TWO_PORT'] ?? null);
+            if ($rule !== null) {
+                $diagnostic = $this->assessTwoPort($diagnostic, $rule);
+            }
+        }
+
+        // Branch diagnostics nested inside the top-level (P2P wall roots).
+        if (isset($diagnostic['branch_beta_geometry']) && is_array($diagnostic['branch_beta_geometry'])) {
+            $rule = $this->normalizeRule($toleranceRules['BRANCH_BETA'] ?? null);
+            $diagnostic['branch_beta_geometry'] = $this->assessBranchBeta($diagnostic['branch_beta_geometry'], $rule);
+        }
+        if (isset($diagnostic['branch_station_geometry']) && is_array($diagnostic['branch_station_geometry'])) {
+            $rule = $this->normalizeRule($toleranceRules['BRANCH_STATION'] ?? null);
+            $diagnostic['branch_station_geometry'] = $this->assessBranchStation($diagnostic['branch_station_geometry'], $rule);
+        }
+        if (isset($diagnostic['branch_host_surface_geometry']) && is_array($diagnostic['branch_host_surface_geometry'])) {
+            $rule = $this->normalizeRule($toleranceRules['HOST_SURFACE'] ?? null);
+            $diagnostic['branch_host_surface_geometry'] = $this->assessHostSurface($diagnostic['branch_host_surface_geometry'], $rule);
+        }
+
+        return $diagnostic;
+    }
+
+    /**
+     * @param  ProjectPoseToleranceRule|array<string,mixed>|null  $rule
+     * @return array<string,mixed>|null
+     */
+    private function normalizeRule(mixed $rule): ?array
+    {
+        if ($rule instanceof ProjectPoseToleranceRule) {
+            return [
+                'id' => $rule->id,
+                'diagnostic_type' => $rule->diagnostic_type,
+                'max_gap_mm' => $rule->max_gap_mm === null ? null : (float) $rule->max_gap_mm,
+                'max_axis_deviation_deg' => $rule->max_axis_deviation_deg === null ? null : (float) $rule->max_axis_deviation_deg,
+                'max_beta_delta_deg' => $rule->max_beta_delta_deg === null ? null : (float) $rule->max_beta_delta_deg,
+                'max_station_overrun_mm' => $rule->max_station_overrun_mm === null ? null : (float) $rule->max_station_overrun_mm,
+                'max_point_to_axis_mm' => $rule->max_point_to_axis_mm === null ? null : (float) $rule->max_point_to_axis_mm,
+                'max_station_delta_mm' => $rule->max_station_delta_mm === null ? null : (float) $rule->max_station_delta_mm,
+                'max_radial_residual_mm' => $rule->max_radial_residual_mm === null ? null : (float) $rule->max_radial_residual_mm,
+                'source_ref' => $rule->source_ref,
+                'source_edition' => $rule->source_edition,
+            ];
+        }
+        if (is_array($rule)) {
+            return $rule;
+        }
+        return null;
+    }
+
+    /** @param array<string,mixed> $diagnostic @param array<string,mixed>|null $rule @return array<string,mixed> */
+    private function assessTwoPort(array $diagnostic, ?array $rule): array
+    {
+        if ($rule === null) {
+            return $diagnostic;
+        }
+        $gap = $diagnostic['gap_mm'] ?? null;
+        $axis = $diagnostic['outward_axis_deviation_deg'] ?? null;
+        $maxGap = $rule['max_gap_mm'] ?? null;
+        $maxAxis = $rule['max_axis_deviation_deg'] ?? null;
+
+        // If rule has no relevant tolerance, stay UNASSESSED.
+        if ($maxGap === null && $maxAxis === null) {
+            return $diagnostic;
+        }
+
+        $fails = [];
+        if ($maxGap !== null && is_finite((float) $gap) && abs((float) $gap) > (float) $maxGap + 1e-9) {
+            $fails[] = 'gap';
+        }
+        if ($maxAxis !== null && is_finite((float) $axis) && abs((float) $axis) > (float) $maxAxis + 1e-9) {
+            $fails[] = 'axis';
+        }
+
+        $pass = $fails === [];
+        $diagnostic['status'] = $pass ? 'PASS' : 'FAIL';
+        $diagnostic['reason'] = $pass ? 'WITHIN_TOLERANCE' : 'TOLERANCE_EXCEEDED';
+        $diagnostic['tolerance_rule_id'] = $rule['id'] ?? null;
+        $diagnostic['tolerance_source_ref'] = $rule['source_ref'] ?? null;
+        $diagnostic['tolerance_max_gap_mm'] = $maxGap;
+        $diagnostic['tolerance_max_axis_deviation_deg'] = $maxAxis;
+        $diagnostic['tolerance_failed_dimensions'] = $fails;
+
+        return $diagnostic;
+    }
+
+    /** @param array<string,mixed> $diagnostic @param array<string,mixed>|null $rule @return array<string,mixed> */
+    private function assessBranchBeta(array $diagnostic, ?array $rule): array
+    {
+        if (($diagnostic['status'] ?? null) !== 'UNASSESSED' || $rule === null) {
+            return $diagnostic;
+        }
+        $maxDelta = $rule['max_beta_delta_deg'] ?? null;
+        if ($maxDelta === null) {
+            return $diagnostic;
+        }
+        $delta = $diagnostic['delta_geometry_minus_recorded_deg'] ?? null;
+        if (! is_finite((float) ($delta ?? NAN))) {
+            // No recorded delta to assess; remain UNASSESSED (no verdict without both sides).
+            return $diagnostic;
+        }
+        $pass = abs((float) $delta) <= (float) $maxDelta + 1e-9;
+        $diagnostic['status'] = $pass ? 'PASS' : 'FAIL';
+        $diagnostic['reason'] = $pass ? 'WITHIN_TOLERANCE' : 'TOLERANCE_EXCEEDED';
+        $diagnostic['tolerance_rule_id'] = $rule['id'] ?? null;
+        $diagnostic['tolerance_source_ref'] = $rule['source_ref'] ?? null;
+        $diagnostic['tolerance_max_beta_delta_deg'] = $maxDelta;
+
+        return $diagnostic;
+    }
+
+    /** @param array<string,mixed> $diagnostic @param array<string,mixed>|null $rule @return array<string,mixed> */
+    private function assessBranchStation(array $diagnostic, ?array $rule): array
+    {
+        if (($diagnostic['status'] ?? null) !== 'UNASSESSED' || $rule === null) {
+            return $diagnostic;
+        }
+        $maxOverrun = $rule['max_station_overrun_mm'] ?? null;
+        $maxPointToAxis = $rule['max_point_to_axis_mm'] ?? null;
+        $maxStationDelta = $rule['max_station_delta_mm'] ?? null;
+        if ($maxOverrun === null && $maxPointToAxis === null && $maxStationDelta === null) {
+            return $diagnostic;
+        }
+
+        $fails = [];
+        // Overrun beyond either port span
+        if ($maxOverrun !== null) {
+            $over1 = $diagnostic['axial_overrun_beyond_port_1_mm'] ?? null;
+            $over2 = $diagnostic['axial_overrun_beyond_port_2_mm'] ?? null;
+            $overPose = $diagnostic['station_recorded_overrun_pose_length_mm'] ?? null;
+            foreach (['over1' => $over1, 'over2' => $over2, 'overPose' => $overPose] as $key => $val) {
+                if (is_finite((float) ($val ?? NAN)) && abs((float) $val) > (float) $maxOverrun + 1e-9) {
+                    $fails[] = $key;
+                }
+            }
+        }
+        if ($maxPointToAxis !== null) {
+            $perp = $diagnostic['perpendicular_distance_to_header_axis_mm'] ?? null;
+            if (is_finite((float) ($perp ?? NAN)) && abs((float) $perp) > (float) $maxPointToAxis + 1e-9) {
+                $fails[] = 'point_to_axis';
+            }
+        }
+        if ($maxStationDelta !== null) {
+            $d1 = $diagnostic['delta_from_port_1_mm'] ?? null;
+            $d2 = $diagnostic['delta_from_port_2_mm'] ?? null;
+            // Fail if either delta exceeds tolerance when recorded exists
+            if (is_finite((float) ($d1 ?? NAN)) && abs((float) $d1) > (float) $maxStationDelta + 1e-9) {
+                $fails[] = 'delta_from_port_1';
+            }
+            if (is_finite((float) ($d2 ?? NAN)) && abs((float) $d2) > (float) $maxStationDelta + 1e-9) {
+                $fails[] = 'delta_from_port_2';
+            }
+        }
+
+        // If no assessable residual was present, remain UNASSESSED.
+        if ($fails === [] && $maxOverrun === null && $maxPointToAxis === null && $maxStationDelta === null) {
+            return $diagnostic;
+        }
+        // If we had tolerances but no fails, check if we actually had anything to compare.
+        // If all residuals were null, keep UNASSESSED.
+        $hadResidual = false;
+        foreach (['axial_overrun_beyond_port_1_mm','axial_overrun_beyond_port_2_mm','station_recorded_overrun_pose_length_mm','perpendicular_distance_to_header_axis_mm','delta_from_port_1_mm','delta_from_port_2_mm'] as $k) {
+            if (isset($diagnostic[$k]) && is_finite((float) ($diagnostic[$k] ?? NAN))) {
+                $hadResidual = true;
+                break;
+            }
+        }
+        if (! $hadResidual) {
+            return $diagnostic;
+        }
+
+        $pass = $fails === [];
+        $diagnostic['status'] = $pass ? 'PASS' : 'FAIL';
+        $diagnostic['reason'] = $pass ? 'WITHIN_TOLERANCE' : 'TOLERANCE_EXCEEDED';
+        $diagnostic['tolerance_rule_id'] = $rule['id'] ?? null;
+        $diagnostic['tolerance_source_ref'] = $rule['source_ref'] ?? null;
+        $diagnostic['tolerance_max_station_overrun_mm'] = $maxOverrun;
+        $diagnostic['tolerance_max_point_to_axis_mm'] = $maxPointToAxis;
+        $diagnostic['tolerance_max_station_delta_mm'] = $maxStationDelta;
+        $diagnostic['tolerance_failed_dimensions'] = $fails;
+
+        return $diagnostic;
+    }
+
+    /** @param array<string,mixed> $diagnostic @param array<string,mixed>|null $rule @return array<string,mixed> */
+    private function assessHostSurface(array $diagnostic, ?array $rule): array
+    {
+        if (($diagnostic['status'] ?? null) !== 'UNASSESSED' || $rule === null) {
+            return $diagnostic;
+        }
+        $maxRadial = $rule['max_radial_residual_mm'] ?? null;
+        if ($maxRadial === null) {
+            return $diagnostic;
+        }
+        $residual = $diagnostic['root_port_signed_radial_residual_to_outer_surface_mm'] ?? null;
+        if (! is_finite((float) ($residual ?? NAN))) {
+            return $diagnostic;
+        }
+        $pass = abs((float) $residual) <= (float) $maxRadial + 1e-9;
+        $diagnostic['status'] = $pass ? 'PASS' : 'FAIL';
+        $diagnostic['reason'] = $pass ? 'WITHIN_TOLERANCE' : 'TOLERANCE_EXCEEDED';
+        $diagnostic['tolerance_rule_id'] = $rule['id'] ?? null;
+        $diagnostic['tolerance_source_ref'] = $rule['source_ref'] ?? null;
+        $diagnostic['tolerance_max_radial_residual_mm'] = $maxRadial;
+
+        return $diagnostic;
     }
 
     private function isFiniteVector3(mixed $value): bool
