@@ -3140,7 +3140,7 @@ def check_olet_dimensions(refs: dict) -> None:
 
 
 def check_flange_dimensions(refs: dict) -> None:
-    """B16.5-2025 flange dimensions (SI Tables 8/11)."""
+    """B16.5-2025 flange dimensions (SI Tables 8,11,14,16,18,20,22 — full)."""
     pack = refs.get("flange-dimensions")
     if pack is None:
         fail("[ref:flange-dimensions] pack not loaded")
@@ -3155,7 +3155,7 @@ def check_flange_dimensions(refs: dict) -> None:
     dims = pack.get("dimensions", [])
     if not isinstance(dims, list) or len(dims) < 40 or len(dims) > 5000:
         fail(f"[ref:flange-dimensions] dimensions count unexpected {len(dims) if isinstance(dims,list) else 'not list'}")
-    # Check per class counts: 150 and 300 each 21 rows
+    # Check per class counts: full B16.5 SI coverage
     from collections import Counter
     cnt = Counter()
     for row in dims:
@@ -3175,25 +3175,48 @@ def check_flange_dimensions(refs: dict) -> None:
             if isinstance(row[f], (int,float)) and row[f] <=0:
                 fail(f"[ref:flange-dimensions] {f} non-positive for {nps} class {cls}")
         cnt[cls]+=1
-        # Spot checks for known values
+        # Spot checks for known values (transcribed via pymupdf, verified against page renders)
         if nps=="1/2" and cls==150:
             if row.get("odMm") != 89 or row.get("tfMm") != 9.7:
                 fail(f"[ref:flange-dimensions] spot 1/2 150 OD/tf mismatch got {row.get('odMm')}/{row.get('tfMm')}")
         if nps=="6" and cls==150:
             if row.get("odMm") != 279 or row.get("tfMm") != 23.9:
                 fail(f"[ref:flange-dimensions] spot 6 150 mismatch")
+            if row.get("lengthThroughHubWnMm") != 87 or row.get("threadLengthTMm") != 40:
+                fail(f"[ref:flange-dimensions] spot 6 150 Y/T mismatch got Y{row.get('lengthThroughHubWnMm')}/T{row.get('threadLengthTMm')}")
         if nps=="1/2" and cls==300:
             if row.get("odMm") != 95 or row.get("tfMm") != 12.7:
                 fail(f"[ref:flange-dimensions] spot 1/2 300 mismatch")
         if nps=="6" and cls==300:
             if row.get("odMm") != 318 or row.get("tfMm") != 35.1:
                 fail(f"[ref:flange-dimensions] spot 6 300 mismatch")
-    # Expect 21 each for 150 and 300
-    if cnt.get(150,0) != 21 or cnt.get(300,0) != 21:
-        fail(f"[ref:flange-dimensions] per-class count mismatch {dict(cnt)} expected 150:21 300:21")
-    if len(dims) != 42:
-        fail(f"[ref:flange-dimensions] total expected 42, got {len(dims)}")
-    notes.append(f"[ref:flange-dimensions] {len(dims)} rows (150 21/300 21); B16.5 SI Tables 8/11 transcribed, 14/16/18/20/22 and B16.47 pending")
+            if row.get("lengthThroughHubWnMm") != 97 or row.get("counterboreQmm") != 171.4:
+                fail(f"[ref:flange-dimensions] spot 6 300 Y/Q mismatch")
+        if nps=="6" and cls==400:
+            if row.get("odMm") != 318 or row.get("tfMm") != 41.1 or row.get("lengthThroughHubWnMm") != 103:
+                fail(f"[ref:flange-dimensions] spot 6 400 mismatch got {row}")
+        if nps=="6" and cls==600:
+            if row.get("odMm") != 356 or row.get("tfMm") != 47.8 or row.get("lengthThroughHubWnMm") != 117:
+                fail(f"[ref:flange-dimensions] spot 6 600 mismatch")
+        if nps=="6" and cls==900:
+            if row.get("odMm") != 381 or row.get("tfMm") != 55.6 or row.get("lengthThroughHubWnMm") != 140:
+                fail(f"[ref:flange-dimensions] spot 6 900 mismatch")
+        if nps=="6" and cls==1500:
+            if row.get("odMm") != 394 or row.get("tfMm") != 82.6 or row.get("lengthThroughHubWnMm") != 171:
+                fail(f"[ref:flange-dimensions] spot 6 1500 mismatch got {row}")
+        if nps=="6" and cls==2500:
+            if row.get("odMm") != 483 or row.get("tfMm") != 108.0 or row.get("lengthThroughHubWnMm") != 273:
+                fail(f"[ref:flange-dimensions] spot 6 2500 mismatch")
+        if nps=="24" and cls==2500:
+            # 2500 only to 12, so 24 should not exist; if it does, flag
+            fail(f"[ref:flange-dimensions] unexpected 24 2500 row - class 2500 tops at 12")
+    # Expect full SI coverage: 150:21,300:21,400:12,600:21,900:12,1500:18,2500:14 = 119
+    expected = {150:21,300:21,400:12,600:21,900:12,1500:18,2500:14}
+    if dict(cnt) != expected:
+        fail(f"[ref:flange-dimensions] per-class count mismatch {dict(cnt)} expected {expected}")
+    if len(dims) != 119:
+        fail(f"[ref:flange-dimensions] total expected 119, got {len(dims)}")
+    notes.append(f"[ref:flange-dimensions] {len(dims)} rows (150 21/300 21/400 12/600 21/900 12/1500 18/2500 14); B16.5 SI Tables 8/11/14/16/18/20/22 full, B16.47 pending")
 
 
 def main() -> int:
