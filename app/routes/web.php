@@ -147,6 +147,8 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     Route::post('/projects/{projectCode}/piping/{lineId}/model/{componentId}/request-review', [ComponentController::class, 'requestScheduleReview'])->name('piping.model.schedule-review');
     Route::post('/projects/{projectCode}/piping/{lineId}/model/reports/{requestId}/{mode}', [ComponentController::class, 'captureReport'])->name('piping.model.report-capture');
     Route::post('/projects/{projectCode}/piping/{lineId}/model/{componentId}/delete', [ComponentController::class, 'destroy'])->name('piping.model.destroy');
+    Route::post('/projects/{projectCode}/piping/pose-tolerances', [ProjectPoseToleranceController::class, 'upsert'])->name('piping.pose-tolerances.upsert');
+    Route::post('/projects/{projectCode}/piping/pose-tolerances/{diagnosticType}/delete', [ProjectPoseToleranceController::class, 'destroy'])->whereIn('diagnosticType', ['TWO_PORT','BRANCH_BETA','BRANCH_STATION','HOST_SURFACE'])->name('piping.pose-tolerances.delete');
 
     // The numbering editor is a setup screen, not part of daily line entry.
     Route::get('/projects/{projectCode}/piping/config', [PipingConfigController::class, 'edit'])->name('piping.config');

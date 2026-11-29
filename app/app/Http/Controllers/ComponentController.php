@@ -11,6 +11,7 @@ use App\Models\PipingLine;
 use App\Models\Port;
 use App\Models\Project;
 use App\Models\ProjectModelFrameRevision;
+use App\Models\ProjectPoseToleranceRule;
 use App\Services\BranchPadService;
 use App\Services\ComponentPoseService;
 use App\Services\ComponentService;
@@ -182,7 +183,17 @@ final class ComponentController extends Controller
             $joint->branchWallComponent,
         ]))->filter()->unique('id')->values();
         $componentGeometry = $this->poses->currentGeometries($project, $user, $geometryComponents);
-        $liveJointGeometry = $this->jointGeometry->forJoints($joints, $componentGeometry);
+        // S2 tolerances participate in live diagnostics; without a rule the result stays UNASSESSED.
+        $poseToleranceRules = $this->tenant->runAs(
+            $user->company_id,
+            fn (): array => ProjectPoseToleranceRule::query()
+                ->where('project_id', $project->id)
+                ->get()
+                ->keyBy('diagnostic_type')
+                ->all(),
+            $project->id,
+        );
+        $liveJointGeometry = $this->jointGeometry->forJoints($joints, $componentGeometry, $poseToleranceRules);
         $latestJointGeometrySnapshots = $this->jointGeometrySnapshots->latestForJoints($project, $user, $joints);
         $jointGeometry = $this->jointGeometrySnapshots->forDisplay($liveJointGeometry, $latestJointGeometrySnapshots);
         $canMaintainModel = $this->archives->isWritable($project) && $this->tenant->runAs(
@@ -276,6 +287,7 @@ final class ComponentController extends Controller
             'jointGeometry' => $jointGeometry,
             'canMaintainModel' => $canMaintainModel,
             'canEditPose' => $canEditPose,
+            'poseToleranceRules' => $poseToleranceRules,
             'lang' => $lang,
             'dir' => $lang === 'fa' ? 'rtl' : 'ltr',
             'user' => $user,
@@ -364,8 +376,8 @@ final class ComponentController extends Controller
 
         return redirect($this->backTo($projectCode, $lineId, $lang, $request))
             ->with('status', $lang === 'fa'
-                ? sprintf('%d بازنگری تشخیصی ثبت و %d موردِ بدون تغییر بازاستفاده شد؛ نتایج خام‌اند و PASS/FAIL صادر نمی‌شود.', $created, $reused)
-                : sprintf('%d diagnostic snapshot revision(s) recorded; %d unchanged snapshot(s) reused. Raw values only—no PASS/FAIL.', $created, $reused));
+                ? sprintf('%d بازنگری تشخیصی ثبت و %d موردِ بدون تغییر بازاستفاده شد؛ PASS/FAIL فقط جایی که تلرانس تعریف شده صادر می‌شود.', $created, $reused)
+                : sprintf('%d diagnostic snapshot revision(s) recorded; %d unchanged snapshot(s) reused. PASS/FAIL appears only where a pose tolerance rule is defined.', $created, $reused));
     }
 
     /** Save a new append-only manual pose revision for one component. */

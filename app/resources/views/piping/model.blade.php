@@ -60,7 +60,7 @@
         'poseDraftOnly' => ['fa' => 'ویرایش جهت‌گیری فقط در وضعیت DRAFT مجاز است.', 'en' => 'Pose editing is available only while the line is DRAFT.'],
         'jointGeometry' => ['fa' => 'تشخیص هندسی جوینت', 'en' => 'Joint geometry diagnostic'],
         'snapshotAction' => ['fa' => 'ثبت snapshot هندسهٔ جوینت‌ها', 'en' => 'Capture joint-geometry snapshots'],
-        'snapshotHelp' => ['fa' => 'Snapshotها تغییرناپذیر و نسخه‌محورند؛ با تغییر هر ورودی STALE می‌شوند. ثبت نتیجه قاعدهٔ پذیرش یا PASS/FAIL ایجاد نمی‌کند.', 'en' => 'Snapshots are immutable and versioned; any changed input makes them STALE. Capturing a result does not create an acceptance rule or a PASS/FAIL verdict.'],
+        'snapshotHelp' => ['fa' => 'Snapshotها تغییرناپذیر و نسخه‌محورند؛ با تغییر هر ورودی STALE می‌شوند. ثبت نتیجه قاعدهٔ پذیرش نمی‌سازد؛ PASS/FAIL فقط وقتی تلرانسِ هر خانواده تعریف شده باشد صادر می‌شود.', 'en' => 'Snapshots are immutable and versioned; any changed input makes them STALE. Capture does not invent an acceptance rule; PASS/FAIL appears only where a per-family pose tolerance rule is defined.'],
         'snapshotMissing' => ['fa' => 'هنوز snapshot ثبت نشده؛ مقدار زیر محاسبهٔ زنده و ذخیره‌نشده است.', 'en' => 'No snapshot yet; the value below is live and not persisted.'],
         'snapshotCurrent' => ['fa' => 'snapshot جاری، بازنگری', 'en' => 'Current snapshot revision'],
         'snapshotStale' => ['fa' => 'STALE — ورودی‌ها از زمان snapshot تغییر کرده‌اند؛ برای ثبت نتیجهٔ تازه snapshot بگیرید.', 'en' => 'STALE — inputs changed since capture; capture a new snapshot to record a current result.'],
@@ -922,6 +922,19 @@
           @if(($diagnostic['snapshot_state'] ?? null) === 'STALE')
             <span style="color:#fca5a5;">{{ $L('snapshotStale') }}</span>
             <div class="mono" style="color:var(--muted);">{{ $diagnostic['reason'] }}</div>
+          @elseif($diagnostic['status'] === 'PASS')
+            <strong style="color:#86efac;">PASS</strong>
+            <div>{{ $L('gap') }}: <bdi>{{ $formatMm($diagnostic['gap_mm']) }} mm</bdi> @if(isset($diagnostic['tolerance_max_gap_mm'])) · ≤ {{ $formatMm($diagnostic['tolerance_max_gap_mm']) }} mm @endif</div>
+            <div>{{ $L('axisDeviation') }}: <bdi>{{ $formatMm($diagnostic['outward_axis_deviation_deg']) }}°</bdi> @if(isset($diagnostic['tolerance_max_axis_deviation_deg'])) · ≤ {{ $formatMm($diagnostic['tolerance_max_axis_deviation_deg']) }}° @endif</div>
+            <small style="color:var(--muted);">Source: {{ $diagnostic['tolerance_source_ref'] ?? '—' }}</small>
+          @elseif($diagnostic['status'] === 'FAIL')
+            <strong style="color:#f87171;">FAIL</strong>
+            <div>{{ $L('gap') }}: <bdi>{{ $formatMm($diagnostic['gap_mm']) }} mm</bdi> @if(isset($diagnostic['tolerance_max_gap_mm'])) · ≤ {{ $formatMm($diagnostic['tolerance_max_gap_mm']) }} mm @endif</div>
+            <div>{{ $L('axisDeviation') }}: <bdi>{{ $formatMm($diagnostic['outward_axis_deviation_deg']) }}°</bdi> @if(isset($diagnostic['tolerance_max_axis_deviation_deg'])) · ≤ {{ $formatMm($diagnostic['tolerance_max_axis_deviation_deg']) }}° @endif</div>
+            @if(!empty($diagnostic['tolerance_failed_dimensions']))
+              <small style="color:#fca5a5;">Exceeded: {{ implode(', ', (array) $diagnostic['tolerance_failed_dimensions']) }}</small><br/>
+            @endif
+            <small style="color:var(--muted);">Source: {{ $diagnostic['tolerance_source_ref'] ?? '—' }}</small>
           @elseif($diagnostic['status'] === 'UNASSESSED')
             <strong style="color:#fcd34d;">{{ $L('unassessed') }}</strong>
             <div>{{ $L('gap') }}: <bdi>{{ $formatMm($diagnostic['gap_mm']) }} mm</bdi></div>
@@ -938,7 +951,25 @@
           @if(($diagnostic['snapshot_state'] ?? null) !== 'STALE' && is_array($branchBetaGeometry))
             <div style="margin-top:5px;padding-top:4px;border-top:1px solid var(--line);">
               <strong>{{ $L('branchBetaTitle') }}</strong>
-              @if(($branchBetaGeometry['status'] ?? null) === 'UNASSESSED')
+              @if(($branchBetaGeometry['status'] ?? null) === 'PASS')
+                <div style="color:#86efac;"><strong>PASS</strong>
+                  {{ $L('geometryBeta') }}: <bdi>{{ $formatMm($branchBetaGeometry['beta_geometry_deg']) }}°</bdi>
+                  · {{ $L('recordedBeta') }}: <bdi>{{ $branchBetaGeometry['beta_recorded_deg'] === null ? '—' : $formatMm($branchBetaGeometry['beta_recorded_deg']).'°' }}</bdi>
+                  @if($branchBetaGeometry['delta_geometry_minus_recorded_deg'] !== null)
+                    · {{ $L('betaDelta') }}: <bdi>{{ $formatMm($branchBetaGeometry['delta_geometry_minus_recorded_deg']) }}°</bdi> ≤ {{ $formatMm($branchBetaGeometry['tolerance_max_beta_delta_deg'] ?? null) }}°
+                  @endif
+                </div>
+                <small style="color:var(--muted);">Source: {{ $branchBetaGeometry['tolerance_source_ref'] ?? '—' }}</small>
+              @elseif(($branchBetaGeometry['status'] ?? null) === 'FAIL')
+                <div style="color:#f87171;"><strong>FAIL</strong>
+                  {{ $L('geometryBeta') }}: <bdi>{{ $formatMm($branchBetaGeometry['beta_geometry_deg']) }}°</bdi>
+                  · {{ $L('recordedBeta') }}: <bdi>{{ $branchBetaGeometry['beta_recorded_deg'] === null ? '—' : $formatMm($branchBetaGeometry['beta_recorded_deg']).'°' }}</bdi>
+                  @if($branchBetaGeometry['delta_geometry_minus_recorded_deg'] !== null)
+                    · {{ $L('betaDelta') }}: <bdi>{{ $formatMm($branchBetaGeometry['delta_geometry_minus_recorded_deg']) }}°</bdi> &gt; {{ $formatMm($branchBetaGeometry['tolerance_max_beta_delta_deg'] ?? null) }}°
+                  @endif
+                </div>
+                <small style="color:var(--muted);">Source: {{ $branchBetaGeometry['tolerance_source_ref'] ?? '—' }}</small>
+              @elseif(($branchBetaGeometry['status'] ?? null) === 'UNASSESSED')
                 <div>
                   {{ $L('geometryBeta') }}: <bdi>{{ $formatMm($branchBetaGeometry['beta_geometry_deg']) }}°</bdi>
                   · {{ $L('recordedBeta') }}: <bdi>{{ $branchBetaGeometry['beta_recorded_deg'] === null ? '—' : $formatMm($branchBetaGeometry['beta_recorded_deg']).'°' }}</bdi>
@@ -960,7 +991,29 @@
           @if(($diagnostic['snapshot_state'] ?? null) !== 'STALE' && is_array($branchStationGeometry))
             <div style="margin-top:5px;padding-top:4px;border-top:1px solid var(--line);">
               <strong>{{ $L('branchStationTitle') }}</strong>
-              @if(($branchStationGeometry['status'] ?? null) === 'UNASSESSED')
+              @if(($branchStationGeometry['status'] ?? null) === 'PASS' || ($branchStationGeometry['status'] ?? null) === 'FAIL')
+                @php $sPass = ($branchStationGeometry['status'] ?? null) === 'PASS'; @endphp
+                <div style="color:{{ $sPass ? '#86efac' : '#f87171' }};"><strong>{{ $branchStationGeometry['status'] }}</strong>
+                  {{ $L('stationRecorded') }}: <bdi>{{ $branchStationGeometry['station_recorded_mm'] === null ? '—' : $formatMm($branchStationGeometry['station_recorded_mm']) }} mm</bdi>
+                </div>
+                <div>
+                  {{ $L('headerPoseLength') }}: <bdi>{{ $formatMm($branchStationGeometry['header_length_from_pose_mm']) }} mm</bdi>
+                  · {{ $L('perpendicularAxisDistance') }}: <bdi>{{ $formatMm($branchStationGeometry['perpendicular_distance_to_header_axis_mm']) }} mm</bdi> @if(isset($branchStationGeometry['tolerance_max_point_to_axis_mm'])) · ≤ {{ $formatMm($branchStationGeometry['tolerance_max_point_to_axis_mm']) }} mm @endif
+                </div>
+                <div>
+                  {{ $L('recordedStationWithinPoseLength') }}: <bdi>{{ $branchStationGeometry['station_recorded_within_pose_length'] === null ? '—' : ($branchStationGeometry['station_recorded_within_pose_length'] ? $L('yes') : $L('no')) }}</bdi>
+                  · {{ $L('recordedStationOverrun') }}: <bdi>{{ $branchStationGeometry['station_recorded_overrun_pose_length_mm'] === null ? '—' : $formatMm($branchStationGeometry['station_recorded_overrun_pose_length_mm']).' mm' }}</bdi> @if(isset($branchStationGeometry['tolerance_max_station_overrun_mm'])) · ≤ {{ $formatMm($branchStationGeometry['tolerance_max_station_overrun_mm']) }} mm @endif
+                </div>
+                <div>
+                  {{ $L('projectionWithinSpan') }}: <bdi>{{ $branchStationGeometry['axial_projection_within_endpoint_span'] ? $L('yes') : $L('no') }}</bdi>
+                  · {{ $L('projectionOverrunPort1') }}: <bdi>{{ $formatMm($branchStationGeometry['axial_overrun_beyond_port_1_mm']) }} mm</bdi>
+                  · {{ $L('projectionOverrunPort2') }}: <bdi>{{ $formatMm($branchStationGeometry['axial_overrun_beyond_port_2_mm']) }} mm</bdi>
+                </div>
+                @if(!empty($branchStationGeometry['tolerance_failed_dimensions']))
+                  <small style="color:#fca5a5;">Exceeded: {{ implode(', ', (array) $branchStationGeometry['tolerance_failed_dimensions']) }}</small><br/>
+                @endif
+                <small style="color:var(--muted);">Source: {{ $branchStationGeometry['tolerance_source_ref'] ?? '—' }}</small>
+              @elseif(($branchStationGeometry['status'] ?? null) === 'UNASSESSED')
                 <div>
                   {{ $L('stationRecorded') }}: <bdi>{{ $branchStationGeometry['station_recorded_mm'] === null ? '—' : $formatMm($branchStationGeometry['station_recorded_mm']) }} mm</bdi>
                 </div>
@@ -1003,7 +1056,23 @@
           @if(($diagnostic['snapshot_state'] ?? null) !== 'STALE' && is_array($branchHostSurfaceGeometry))
             <div style="margin-top:5px;padding-top:4px;border-top:1px solid var(--line);">
               <strong>{{ $L('hostSurfaceTitle') }}</strong>
-              @if(($branchHostSurfaceGeometry['status'] ?? null) === 'UNASSESSED')
+              @if(($branchHostSurfaceGeometry['status'] ?? null) === 'PASS' || ($branchHostSurfaceGeometry['status'] ?? null) === 'FAIL')
+                @php $hPass = ($branchHostSurfaceGeometry['status'] ?? null) === 'PASS'; @endphp
+                <div style="color:{{ $hPass ? '#86efac' : '#f87171' }};"><strong>{{ $branchHostSurfaceGeometry['status'] }}</strong>
+                  {{ $L('hostPipeOd') }}: <bdi>{{ $formatMm($branchHostSurfaceGeometry['host_pipe_outer_diameter_mm']) }} mm</bdi>
+                  · {{ $L('rootPointRadialDistance') }}: <bdi>{{ $formatMm($branchHostSurfaceGeometry['root_port_radial_distance_to_axis_mm']) }} mm</bdi>
+                  · {{ $L('rootSurfaceResidual') }}: <bdi>{{ $formatMm($branchHostSurfaceGeometry['root_port_signed_radial_residual_to_outer_surface_mm']) }} mm</bdi> @if(isset($branchHostSurfaceGeometry['tolerance_max_radial_residual_mm'])) · ≤ {{ $formatMm($branchHostSurfaceGeometry['tolerance_max_radial_residual_mm']) }} mm @endif
+                </div>
+                @php $hostPipeSizeReference = $branchHostSurfaceGeometry['host_pipe_size_reference'] ?? null; @endphp
+                @if(is_array($hostPipeSizeReference))
+                  <small style="display:block;color:var(--muted);">
+                    {{ $L('hostOdProvenance') }}: <bdi>{{ $hostPipeSizeReference['ref_id'] ?? '—' }}</bdi>
+                    · {{ $L('referenceVersion') }} <bdi>{{ $hostPipeSizeReference['version'] ?? '—' }}</bdi>
+                    · {{ $L('referenceSource') }} <bdi>{{ $hostPipeSizeReference['source'] ?? '—' }}</bdi>
+                  </small>
+                @endif
+                <small style="color:var(--muted);">Source: {{ $branchHostSurfaceGeometry['tolerance_source_ref'] ?? '—' }}</small>
+              @elseif(($branchHostSurfaceGeometry['status'] ?? null) === 'UNASSESSED')
                 <div>
                   {{ $L('hostPipeOd') }}: <bdi>{{ $formatMm($branchHostSurfaceGeometry['host_pipe_outer_diameter_mm']) }} mm</bdi>
                   · {{ $L('rootPointRadialDistance') }}: <bdi>{{ $formatMm($branchHostSurfaceGeometry['root_port_radial_distance_to_axis_mm']) }} mm</bdi>

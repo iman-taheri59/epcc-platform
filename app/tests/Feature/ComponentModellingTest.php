@@ -2462,13 +2462,13 @@ final class ComponentModellingTest extends TestCase
                 'diagnostic_reason' => 'FABRICATED_VERDICT',
                 'source_snapshot' => json_encode($snapshot->source_snapshot, JSON_THROW_ON_ERROR),
                 'diagnostic_snapshot' => json_encode([
-                    'status' => 'PASS',
+                    'status' => 'UNASSESSED',
                     'reason' => 'FABRICATED_VERDICT',
                 ], JSON_THROW_ON_ERROR),
                 'created_by' => $owner->id,
                 'created_at' => now(),
             ]));
-            $this->fail('The database must refuse PASS/FAIL diagnostic snapshots.');
+            $this->fail('The database must refuse mismatched diagnostic snapshots.');
         } catch (QueryException $exception) {
             $this->assertStringContainsString('joint_geom_diag_state_valid', $exception->getMessage());
         }

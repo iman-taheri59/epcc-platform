@@ -480,6 +480,7 @@ final class ComponentPoseService
             'ELBOW',
             'CAP',
             'TEE',
+            'CROSS',
             'REDUCER',
             'STUB_END',
             'COUPLING',
@@ -514,6 +515,7 @@ final class ComponentPoseService
                 $this->fittingDimensions,
             ),
             'TEE' => $this->resolveTeeGeometryProfile($component),
+            'CROSS' => $this->resolveCrossGeometryProfile($component),
             'REDUCER' => $this->resolveReducerGeometryProfile($component),
             'STUB_END' => $this->resolveStubEndGeometryProfile($component),
             'COUPLING', 'UNION' => $this->resolveCouplingGeometryProfile($component),
@@ -590,6 +592,19 @@ final class ComponentPoseService
     /** @return array<string,mixed> */
     private function resolveTeeGeometryProfile(Component $component): array
     {
+        if ($component->fitting_standard === 'B16.11') {
+            $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
+            $endTypes = $ports->map(static fn ($port): ?string => strtoupper(trim((string) $port->end_type)))->unique()->values();
+            $endType = $endTypes->count() === 1 ? $endTypes->first() : null;
+
+            return ForgedTeeGeometryProfile::resolveTee(
+                $endType,
+                $component->fitting_class_designation,
+                $component->nominal_size,
+                $this->forgedFittingDimensions,
+            );
+        }
+
         $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
         $runPort = $ports->first(fn ($p): bool => (string) $p->role === 'RUN');
         $branchPort = $ports->first(fn ($p): bool => (string) $p->role === 'BRANCH');
@@ -608,6 +623,25 @@ final class ComponentPoseService
             $this->fittingDimensions,
             $branchNps,
         );
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveCrossGeometryProfile(Component $component): array
+    {
+        if ($component->fitting_standard === 'B16.11') {
+            $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
+            $endTypes = $ports->map(static fn ($port): ?string => strtoupper(trim((string) $port->end_type)))->unique()->values();
+            $endType = $endTypes->count() === 1 ? $endTypes->first() : null;
+
+            return ForgedTeeGeometryProfile::resolveCross(
+                $endType,
+                $component->fitting_class_designation,
+                $component->nominal_size,
+                $this->forgedFittingDimensions,
+            );
+        }
+
+        throw new InvalidArgumentException('CROSS is only supported with B16.11 forged standard.');
     }
 
     /** @return array<string,mixed> */
@@ -716,10 +750,39 @@ final class ComponentPoseService
         }
 
         if ($component->template_code === 'TEE') {
+            if ($component->fitting_standard === 'B16.11') {
+                $ends = $ports->map(fn ($port): string => strtoupper(trim((string) $port->end_type)))->unique()->values();
+                $end = $ends->count() === 1 ? $ends->first() : null;
+                return $actual === [
+                    ['seq' => 1, 'role' => 'RUN'],
+                    ['seq' => 2, 'role' => 'RUN'],
+                    ['seq' => 3, 'role' => 'BRANCH'],
+                ] && in_array($end, ['SW', 'SC'], true);
+            }
             return $actual === [
                 ['seq' => 1, 'role' => 'RUN'],
                 ['seq' => 2, 'role' => 'RUN'],
                 ['seq' => 3, 'role' => 'BRANCH'],
+            ] && $ports->every(fn ($port): bool => strtoupper((string) $port->end_type) === 'BW');
+        }
+
+        if ($component->template_code === 'CROSS') {
+            $ends = $ports->map(fn ($port): string => strtoupper(trim((string) $port->end_type)))->unique()->values();
+            $end = $ends->count() === 1 ? $ends->first() : null;
+            // CROSS is only supported as B16.11 forged (SW/SC); B16.9 CROSS would be BW but not needed for this slice
+            if ($component->fitting_standard === 'B16.11') {
+                return $actual === [
+                    ['seq' => 1, 'role' => 'RUN'],
+                    ['seq' => 2, 'role' => 'RUN'],
+                    ['seq' => 3, 'role' => 'BRANCH'],
+                    ['seq' => 4, 'role' => 'BRANCH'],
+                ] && in_array($end, ['SW', 'SC'], true);
+            }
+            return $actual === [
+                ['seq' => 1, 'role' => 'RUN'],
+                ['seq' => 2, 'role' => 'RUN'],
+                ['seq' => 3, 'role' => 'BRANCH'],
+                ['seq' => 4, 'role' => 'BRANCH'],
             ] && $ports->every(fn ($port): bool => strtoupper((string) $port->end_type) === 'BW');
         }
 
