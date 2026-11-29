@@ -17,6 +17,7 @@ use App\Support\Reference\ForgedFittingDimensions;
 use App\Support\Reference\ForgedFittingElbowDimensions;
 use App\Support\Reference\OletDimensions;
 use App\Support\Reference\PipeReference;
+use App\Support\Reference\ValveDimensions;
 use App\Support\TenantContext;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -31,6 +32,7 @@ final class ComponentPoseService
         private readonly ForgedFittingElbowDimensions $forgedElbowDimensions,
         private readonly ForgedFittingDimensions $forgedFittingDimensions,
         private readonly OletDimensions $oletDimensions,
+        private readonly ValveDimensions $valveDimensions,
         private readonly PipeReference $pipeReference,
         private readonly TenantContext $tenant,
         private readonly AuthorizationPipeline $authz,
@@ -481,6 +483,7 @@ final class ComponentPoseService
             'COUPLING',
             'UNION',
             'OLET',
+            'VALVE',
         ], true);
     }
 
@@ -512,6 +515,7 @@ final class ComponentPoseService
             'STUB_END' => $this->resolveStubEndGeometryProfile($component),
             'COUPLING', 'UNION' => $this->resolveCouplingGeometryProfile($component),
             'OLET' => $this->resolveOletGeometryProfile($component),
+            'VALVE' => $this->resolveValveGeometryProfile($component),
             default => throw new InvalidArgumentException('No sourced component geometry profile is defined.'),
         };
     }
@@ -666,6 +670,15 @@ final class ComponentPoseService
         );
     }
 
+    /** @return array<string,mixed> */
+    private function resolveValveGeometryProfile(Component $component): array
+    {
+        return ValveGeometryProfile::resolveForComponent(
+            $component,
+            $this->valveDimensions,
+        );
+    }
+
     private function assertProfilePortShape(Component $component): void
     {
         if (! $this->profilePortShapeMatches($component)) {
@@ -715,6 +728,13 @@ final class ComponentPoseService
             return $actual === [
                 ['seq' => 1, 'role' => 'RUN'],
                 ['seq' => 2, 'role' => 'BRANCH'],
+            ];
+        }
+
+        if ($component->template_code === 'VALVE') {
+            return $actual === [
+                ['seq' => 1, 'role' => 'INLET'],
+                ['seq' => 2, 'role' => 'OUTLET'],
             ];
         }
 

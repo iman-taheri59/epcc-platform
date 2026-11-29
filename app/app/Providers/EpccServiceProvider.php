@@ -13,6 +13,7 @@ use App\Support\Reference\ForgedFittingElbowDimensions;
 use App\Support\Reference\MaterialReference;
 use App\Support\Reference\OletDimensions;
 use App\Support\Reference\PipeReference;
+use App\Support\Reference\ValveDimensions;
 use App\Support\TenantContext;
 use App\Support\Units\UnitRegistry;
 use Epcc\StandardsEngine\ReleaseGateEvaluator;
@@ -94,6 +95,15 @@ final class EpccServiceProvider extends ServiceProvider
         $this->app->singleton(
             OletDimensions::class,
             fn (): OletDimensions => new OletDimensions(
+                (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
+                $this->app->make(PipeReference::class),
+            ),
+        );
+
+        // B16.10 valve face-to-face (1833 dims, A/B/D/E) — length for spool/MTO.
+        $this->app->singleton(
+            ValveDimensions::class,
+            fn (): ValveDimensions => new ValveDimensions(
                 (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
                 $this->app->make(PipeReference::class),
             ),

@@ -781,6 +781,39 @@ final class ComponentService
             return ['standard'=>null,'qualifier'=>null,'classDesignation'=>null,'endType'=>null];
         }
 
+        if ($templateCode === 'VALVE') {
+            $allowedValveTypes = ['GATE','GLOBE','BALL','CHECK','BUTTERFLY','PLUG','NEEDLE','DIAPHRAGM','ANGLE','LIFT_CHECK','SWING_CHECK','Y_GLOBE','Y_SWING_CHECK','KNIFE_GATE','BALL','PLUG'];
+            // Include generic CHECK mapping; also allow SWING/ LIFT variants already listed
+            $allowedValveTypes = array_values(array_unique($allowedValveTypes));
+            if ($qualifier !== '' && ! in_array($qualifier, $allowedValveTypes, true)) {
+                // Also allow broader valveTypes from pack (case-insensitive); fallback to qualifier not applicable message
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
+                ]);
+            }
+            if ($standard !== null && $standard !== 'B16.10') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null && ! in_array($classDesignation, [150,300,600,900,1500,2500], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                ]);
+            }
+            // End type for valve: BW (butt-weld), FL/RF (flanged), WAFER etc. Allow common ones; service validates against port capability.
+            if ($endType !== null && ! in_array($endType, ['BW','FL','RF','WAFER','LUG_WAFER','GROOVED','SW','SC','TH'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                ]);
+            }
+            $valveQualifier = $qualifier === '' ? null : $qualifier;
+            $standardToStore = $valveQualifier !== null ? ($standard ?? 'B16.10') : $standard;
+            $endTypeToStore = $endType;
+            if ($endTypeToStore === 'RF') $endTypeToStore = 'FL';
+            return ['standard'=>$standardToStore,'qualifier'=>$valveQualifier,'classDesignation'=>$classDesignation,'endType'=>$endTypeToStore];
+        }
+
         if ($templateCode !== 'ELBOW') {
             if ($qualifier !== '' || $standard !== null || $classDesignation !== null || $endType !== null) {
                 throw ValidationException::withMessages([
