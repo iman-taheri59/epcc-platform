@@ -54,6 +54,7 @@ REF_PACKS = {
     "forged-fitting-elbow-dimensions": REF_DIR / "forged-fitting-elbow-dimensions.ref.json",
     "forged-fitting-dimensions": REF_DIR / "forged-fitting-dimensions.ref.json",
     "olet-dimensions": REF_DIR / "olet-dimensions.ref.json",
+    "flange-dimensions": REF_DIR / "flange-dimensions.ref.json",
 }
 
 # Packs that must remain loadable even though the module is deferred.
@@ -3138,6 +3139,63 @@ def check_olet_dimensions(refs: dict) -> None:
     notes.append(f"[ref:olet-dimensions] {len(indexed)} rows (A2 108/A3 18/A4 18/A5 8/A6 16/A7 16); SI Transcribed from MSS SP-97-2012")
 
 
+def check_flange_dimensions(refs: dict) -> None:
+    """B16.5-2025 flange dimensions (SI Tables 8/11)."""
+    pack = refs.get("flange-dimensions")
+    if pack is None:
+        fail("[ref:flange-dimensions] pack not loaded")
+        return
+    if pack.get("refId") != "flange-dimensions":
+        fail("[ref:flange-dimensions] refId mismatch")
+    standard = pack.get("standard", {})
+    if standard.get("code") != "B16.5" or standard.get("editionYear") != 2025:
+        fail("[ref:flange-dimensions] standard code/year must be B16.5 2025")
+    if pack.get("units", {}).get("length") != "mm":
+        fail("[ref:flange-dimensions] units must be mm")
+    dims = pack.get("dimensions", [])
+    if not isinstance(dims, list) or len(dims) < 40 or len(dims) > 5000:
+        fail(f"[ref:flange-dimensions] dimensions count unexpected {len(dims) if isinstance(dims,list) else 'not list'}")
+    # Check per class counts: 150 and 300 each 21 rows
+    from collections import Counter
+    cnt = Counter()
+    for row in dims:
+        if not isinstance(row, dict):
+            fail("[ref:flange-dimensions] invalid row")
+            continue
+        cls = row.get("class")
+        nps = row.get("nps")
+        if cls not in [150,300,400,600,900,1500,2500]:
+            fail(f"[ref:flange-dimensions] unexpected class {cls}")
+        if not isinstance(nps, str) or nps=="":
+            fail(f"[ref:flange-dimensions] missing nps for class {cls}")
+        # Check required numeric fields
+        for f in ["odMm","tfMm"]:
+            if f not in row or (row[f] is not None and not isinstance(row[f], (int,float))):
+                fail(f"[ref:flange-dimensions] {f} missing for {nps} class {cls}")
+            if isinstance(row[f], (int,float)) and row[f] <=0:
+                fail(f"[ref:flange-dimensions] {f} non-positive for {nps} class {cls}")
+        cnt[cls]+=1
+        # Spot checks for known values
+        if nps=="1/2" and cls==150:
+            if row.get("odMm") != 89 or row.get("tfMm") != 9.7:
+                fail(f"[ref:flange-dimensions] spot 1/2 150 OD/tf mismatch got {row.get('odMm')}/{row.get('tfMm')}")
+        if nps=="6" and cls==150:
+            if row.get("odMm") != 279 or row.get("tfMm") != 23.9:
+                fail(f"[ref:flange-dimensions] spot 6 150 mismatch")
+        if nps=="1/2" and cls==300:
+            if row.get("odMm") != 95 or row.get("tfMm") != 12.7:
+                fail(f"[ref:flange-dimensions] spot 1/2 300 mismatch")
+        if nps=="6" and cls==300:
+            if row.get("odMm") != 318 or row.get("tfMm") != 35.1:
+                fail(f"[ref:flange-dimensions] spot 6 300 mismatch")
+    # Expect 21 each for 150 and 300
+    if cnt.get(150,0) != 21 or cnt.get(300,0) != 21:
+        fail(f"[ref:flange-dimensions] per-class count mismatch {dict(cnt)} expected 150:21 300:21")
+    if len(dims) != 42:
+        fail(f"[ref:flange-dimensions] total expected 42, got {len(dims)}")
+    notes.append(f"[ref:flange-dimensions] {len(dims)} rows (150 21/300 21); B16.5 SI Tables 8/11 transcribed, 14/16/18/20/22 and B16.47 pending")
+
+
 def main() -> int:
     packs = check_schema()
     check_extends(packs)
@@ -3161,6 +3219,7 @@ def main() -> int:
     check_fitting_dimensions(refs)
     check_forged_fitting_elbow_dimensions(refs)
     check_olet_dimensions(refs)
+    check_flange_dimensions(refs)
     check_flange_bolting(refs)
     check_flange_pt_ratings(refs)
 

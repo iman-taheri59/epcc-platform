@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\AuthorizationPipeline;
 use App\Support\LineReleaseState;
 use App\Support\Reference\FittingDimensions;
+use App\Support\Reference\FlangeDimensions;
 use App\Support\Reference\ForgedFittingDimensions;
 use App\Support\Reference\ForgedFittingElbowDimensions;
 use App\Support\Reference\OletDimensions;
@@ -33,6 +34,7 @@ final class ComponentPoseService
         private readonly ForgedFittingDimensions $forgedFittingDimensions,
         private readonly OletDimensions $oletDimensions,
         private readonly ValveDimensions $valveDimensions,
+        private readonly FlangeDimensions $flangeDimensions,
         private readonly PipeReference $pipeReference,
         private readonly TenantContext $tenant,
         private readonly AuthorizationPipeline $authz,
@@ -484,6 +486,7 @@ final class ComponentPoseService
             'UNION',
             'OLET',
             'VALVE',
+            'FLANGE',
         ], true);
     }
 
@@ -516,6 +519,7 @@ final class ComponentPoseService
             'COUPLING', 'UNION' => $this->resolveCouplingGeometryProfile($component),
             'OLET' => $this->resolveOletGeometryProfile($component),
             'VALVE' => $this->resolveValveGeometryProfile($component),
+            'FLANGE' => $this->resolveFlangeGeometryProfile($component),
             default => throw new InvalidArgumentException('No sourced component geometry profile is defined.'),
         };
     }
@@ -679,6 +683,15 @@ final class ComponentPoseService
         );
     }
 
+    /** @return array<string,mixed> */
+    private function resolveFlangeGeometryProfile(Component $component): array
+    {
+        return FlangeGeometryProfile::resolveForComponent(
+            $component,
+            $this->flangeDimensions,
+        );
+    }
+
     private function assertProfilePortShape(Component $component): void
     {
         if (! $this->profilePortShapeMatches($component)) {
@@ -736,6 +749,19 @@ final class ComponentPoseService
                 ['seq' => 1, 'role' => 'INLET'],
                 ['seq' => 2, 'role' => 'OUTLET'],
             ];
+        }
+
+        if ($component->template_code === 'FLANGE') {
+            // WN/SO/THD/SW/LJ have BW+FL, BL has single FL but our template currently has 2 RUN ports BW/FL; allow both shapes for now
+            $hasBw = $ports->contains(fn($p): bool => strtoupper((string)$p->end_type) === 'BW');
+            $hasFl = $ports->contains(fn($p): bool => in_array(strtoupper((string)$p->end_type), ['FL','RF'], true));
+            if ($component->fitting_qualifier === 'BL') {
+                return $actual === [['seq'=>1,'role'=>'RUN']] || $actual === [['seq'=>1,'role'=>'RUN'],['seq'=>2,'role'=>'RUN']];
+            }
+            return $actual === [
+                ['seq' => 1, 'role' => 'RUN'],
+                ['seq' => 2, 'role' => 'RUN'],
+            ] && $hasBw && $hasFl;
         }
 
         if ($actual !== [

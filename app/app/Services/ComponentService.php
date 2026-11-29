@@ -814,6 +814,37 @@ final class ComponentService
             return ['standard'=>$standardToStore,'qualifier'=>$valveQualifier,'classDesignation'=>$classDesignation,'endType'=>$endTypeToStore];
         }
 
+        if ($templateCode === 'FLANGE') {
+            $allowedFlangeTypes = ['WN','SO','BL','SW','THD','THREADED','LJ','LAPPED'];
+            if ($qualifier !== '' && ! in_array($qualifier, $allowedFlangeTypes, true)) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
+                ]);
+            }
+            if ($standard !== null && ! in_array($standard, ['B16.5','B16.47'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null && ! in_array($classDesignation, [150,300,400,600,900,1500,2500], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                ]);
+            }
+            if ($endType !== null && ! in_array($endType, ['BW','FL','RF','SW','SC'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                ]);
+            }
+            $flangeQualifier = $qualifier === '' ? null : $qualifier;
+            // Normalize THREADED alias
+            if ($flangeQualifier === 'THREADED') $flangeQualifier = 'THD';
+            if ($flangeQualifier === 'LAPPED') $flangeQualifier = 'LJ';
+            $standardToStore = $flangeQualifier !== null ? ($standard ?? 'B16.5') : $standard;
+            // Flange end type is per template (BW+FL), not stored as global end_type for now
+            return ['standard'=>$standardToStore,'qualifier'=>$flangeQualifier,'classDesignation'=>$classDesignation,'endType'=>null];
+        }
+
         if ($templateCode !== 'ELBOW') {
             if ($qualifier !== '' || $standard !== null || $classDesignation !== null || $endType !== null) {
                 throw ValidationException::withMessages([

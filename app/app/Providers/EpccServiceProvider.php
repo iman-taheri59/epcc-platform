@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Services\PdfRenderer;
 use App\Services\StandardsPackRepository;
 use App\Support\Reference\FittingDimensions;
+use App\Support\Reference\FlangeDimensions;
 use App\Support\Reference\FlangeRatingReference;
 use App\Support\Reference\ForgedFittingDimensions;
 use App\Support\Reference\ForgedFittingElbowDimensions;
@@ -104,6 +105,15 @@ final class EpccServiceProvider extends ServiceProvider
         $this->app->singleton(
             ValveDimensions::class,
             fn (): ValveDimensions => new ValveDimensions(
+                (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
+                $this->app->make(PipeReference::class),
+            ),
+        );
+
+        // B16.5 flange dimensions (42 dims Class 150/300 SI) — OD/tf/Y for spool length.
+        $this->app->singleton(
+            FlangeDimensions::class,
+            fn (): FlangeDimensions => new FlangeDimensions(
                 (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
                 $this->app->make(PipeReference::class),
             ),
