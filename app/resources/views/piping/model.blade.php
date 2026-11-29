@@ -1115,8 +1115,8 @@
                 <div>
                   {{ $L('headerPoseLength') }}: <bdi>{{ $formatMm($branchStationGeometry['header_length_from_pose_mm']) }} mm</bdi>
                   · {{ $L('perpendicularAxisDistance') }}: <bdi>{{ $formatMm($branchStationGeometry['perpendicular_distance_to_header_axis_mm']) }} mm</bdi>
-                  @if(isset($branchStationGeometry['perpendicular_distance_to_header_surface_mm'])) · {{ $L('rootSurfaceResidual') ?? 'to surface' }}: <bdi>{{ $formatMm($branchStationGeometry['perpendicular_distance_to_header_surface_mm']) }} mm</bdi> @endif
-                  @if(isset($branchStationGeometry['branch_wall_gap_to_header_surface_mm'])) · {{ $L('branchWallGap') ?? 'branch wall gap' }}: <bdi>{{ $formatMm($branchStationGeometry['branch_wall_gap_to_header_surface_mm']) }} mm</bdi> @endif
+                  @if(isset($branchStationGeometry['perpendicular_distance_to_header_surface_mm'])) · to surface: <bdi>{{ $formatMm($branchStationGeometry['perpendicular_distance_to_header_surface_mm']) }} mm</bdi> @endif
+                  @if(isset($branchStationGeometry['branch_wall_gap_to_header_surface_mm'])) · branch wall gap: <bdi>{{ $formatMm($branchStationGeometry['branch_wall_gap_to_header_surface_mm']) }} mm</bdi> @endif
                 </div>
                 <div>
                   {{ $L('recordedStationWithinPoseLength') }}: <bdi>{{ $branchStationGeometry['station_recorded_within_pose_length'] === null ? '—' : ($branchStationGeometry['station_recorded_within_pose_length'] ? $L('yes') : $L('no')) }}</bdi>
