@@ -7,11 +7,14 @@ namespace App\Support\Reference;
 use RuntimeException;
 
 /**
- * Read-only lookup for ASME flange dimensions.
+ * Read-only lookup for ASME flange dimensions — SI + USC dual-unit.
  *
- * B16.5-2025 SI Tables 8,11,14,16,18,20,22 (NPS 1/2-24) + B16.47-2020 SI Series A/B Tables 31-41 (NPS 26-60).
- * Pack: flange-dimensions.ref.json v1.1.0 — 275 dims (B16.5 119 + B16.47 156).
- * B16.47 Series A (150,300,400,600,900) and Series B (75,150,300,400,600,900) per table notes.
+ * B16.5-2025 SI Tables 8,11,14,16,18,20,22 + USC 8C,11C,14C,16C,18C,20C,22C (NPS 1/2-24)
+ * + B16.47-2020 SI Tables 31-41 (Series A/B, NPS 26-60) + USC 31C-41C.
+ * Pack: flange-dimensions.ref.json v1.1.1 — 275 dims (B16.5 119 + B16.47 156) each row carries
+ * mm (…Mm) and inch (…In) fields as printed in the paired SI/USC tables; mm vs in*25.4
+ * verified within 0.8mm for geometry (5mm for stud lengths where metric rounding to 5mm
+ * diverges from fractional inch). Series B 400 L as-printed differs by ~71mm per standard.
  *
  * Index key: standard|series|class|nps. For B16.5 series is empty.
  * Lookup infers standard from NPS when not specified (<=24 => B16.5, >=26 => B16.47).

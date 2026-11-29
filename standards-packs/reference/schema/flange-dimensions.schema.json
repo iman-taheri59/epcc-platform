@@ -252,6 +252,150 @@
               "number",
               "null"
             ]
+          },
+          "odIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tfIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tfLapIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tfWnfIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tfBlindIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hubDiaXIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hubTopDiaAhIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hubTopDiaAIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "threadLengthTIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lengthThroughHubThreadedIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lengthThroughHubLappedIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lengthThroughHubWnIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "boreSlipSocketB2In": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "boreLappedB1In": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "boreWnBIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "boreRadiusRIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "socketDepthDIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "counterboreQIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "raisedFaceDiaIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "boltCircleDiaIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "filletRadiusR1In": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "studBoltLengthIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "studBoltLengthRjIn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "studBoltLengthRjMm": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         }
       }
