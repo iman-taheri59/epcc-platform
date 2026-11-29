@@ -562,11 +562,42 @@ final class ComponentService
                 ? strtoupper((string) ($template['ports'][0]['defaultEnd'] ?? ''))
                 : strtoupper(trim((string) $legacyEndType)));
 
-        if ($templateCode === 'TEE') {
-            // TEE qualifier is DERIVED from port sizes (ADR-009 §6): EQUAL vs REDUCING
-            // is not a user choice, it is the consequence of branch <= run.
-            // Allow explicit EQUAL/STRAIGHT/REDUCING for API compat, but also derive
-            // from port_sizes when no explicit qualifier is given.
+        if (in_array($templateCode, ['TEE', 'CROSS'], true)) {
+            // B16.11 forged tee/cross: equal 90°, SW or SC, class 2000/3000/6000/9000 (geometry lookup guards coverage)
+            if ($standard === 'B16.11') {
+                if ($classDesignation === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_required'),
+                    ]);
+                }
+                if (! in_array($classDesignation, [2000, 3000, 6000, 9000], true)) {
+                    throw ValidationException::withMessages([
+                        'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                    ]);
+                }
+                if ($endType === null) {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_required'),
+                    ]);
+                }
+                if (! in_array($endType, ['SW', 'SC'], true)) {
+                    throw ValidationException::withMessages([
+                        'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                    ]);
+                }
+                if ($qualifier !== '' && $qualifier !== 'EQUAL' && $qualifier !== 'STRAIGHT') {
+                    throw ValidationException::withMessages([
+                        'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
+                    ]);
+                }
+                return [
+                    'standard' => 'B16.11',
+                    'qualifier' => null,
+                    'classDesignation' => $classDesignation,
+                    'endType' => $endType,
+                ];
+            }
+            // B16.9 butt-weld tee: qualifier is DERIVED from port sizes (ADR-009 §6)
             if ($standard !== null && $standard !== 'B16.9') {
                 throw ValidationException::withMessages([
                     'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
@@ -575,6 +606,11 @@ final class ComponentService
             if ($classDesignation !== null || $endType !== null) {
                 throw ValidationException::withMessages([
                     'fitting_qualifier' => __('epcc.component.fitting_qualifier_not_applicable'),
+                ]);
+            }
+            if ($templateCode === 'CROSS') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
                 ]);
             }
             if ($qualifier !== '' && ! in_array($qualifier, ['EQUAL', 'STRAIGHT', 'REDUCING'], true)) {
