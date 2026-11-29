@@ -162,8 +162,8 @@ final class ForgedTeeGeometryProfileTest extends TestCase
 
         // Branch point local [A,A,0] with A=15.5
         // At roll 0, branch is +Y in model. At roll 90, branch is +Z.
-        $branch0 = $transformed0['ports'][2]['point_model_mm'];
-        $branch90 = $transformed90['ports'][2]['point_model_mm'];
+        $branch0 = $transformed0['ports'][2]['point_model'];
+        $branch90 = $transformed90['ports'][2]['point_model'];
 
         // Anchor at [1000,2000,300] + local [15.5,15.5,0] rotated
         self::assertEqualsWithDelta([1015.5, 2015.5, 300.0], $branch0, 1e-6);

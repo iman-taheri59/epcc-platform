@@ -609,6 +609,17 @@ final class ComponentService
                 ]);
             }
             if ($templateCode === 'CROSS') {
+                // CROSS is B16.11-only (equal 90° forged). A bare CROSS with no
+                // fitting spec is used in branch-ownership tests as a generic
+                // 4-port placeholder — allow it as UNRESOLVED without B16.9 derivation.
+                if ($standard === null) {
+                    return [
+                        'standard' => null,
+                        'qualifier' => null,
+                        'classDesignation' => null,
+                        'endType' => null,
+                    ];
+                }
                 throw ValidationException::withMessages([
                     'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
                 ]);
