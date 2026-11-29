@@ -8,16 +8,19 @@ use App\Support\Reference\FlangeDimensions;
 use InvalidArgumentException;
 
 /**
- * Geometry for B16.5 flanges (WN, SO, BL etc.) - length is hub/face thickness.
+ * Geometry for B16.5 / B16.47 flanges (WN, SO, BL etc.) - length is hub/face thickness.
  *
  * Flange is a two-port component (BW -> FL) whose length is the "length through hub" Y
  * for hubbed flanges, or tf for blind. This profile treats it as linear: origin at BW weld end,
  * FL face at +X at distance Y (or tf for blind). For WN, Y includes hub + thickness.
+ *
+ * B16.5 (1/2-24, 150-2500) and B16.47 (26-60, Series A/B) share the same contract.
+ * Series is inferred from component when available; default for ambiguous B16.47 sizes is Series A (SP-44).
  */
 final class FlangeGeometryProfile
 {
-    public const PROFILE_ID = 'ASME_B16_5_FLANGE_TWO_PORTS_V1';
-    public const PROFILE_REVISION = '1';
+    public const PROFILE_ID = 'ASME_B16_5_47_FLANGE_TWO_PORTS_V1';
+    public const PROFILE_REVISION = '2';
 
     /** @return array<string,mixed> */
     public static function resolve(
@@ -25,9 +28,13 @@ final class FlangeGeometryProfile
         ?int $class,
         ?string $flangeType,
         FlangeDimensions $dimensions,
+        ?string $series = null,
+        ?string $standard = null,
     ): array {
         $nps = $nps === null || trim($nps)==='' ? null : trim($nps);
         $flangeType = $flangeType === null || trim($flangeType)==='' ? null : strtoupper(trim($flangeType));
+        $series = $series === null || trim($series)==='' ? null : strtoupper(trim($series));
+        $standard = $standard === null || trim($standard)==='' ? null : strtoupper(trim($standard));
 
         $base = [
             'profile_id' => self::PROFILE_ID,
@@ -38,12 +45,13 @@ final class FlangeGeometryProfile
             'clocking_datum_local' => [0.0,1.0,0.0],
             'roll_affects_port_geometry' => false,
             'profile_parameters' => [
-                'geometry_contract' => 'B16_5_FLANGE_LENGTH_THROUGH_HUB_V1',
-                'fitting_standard' => 'B16.5',
-                'standard_code' => 'B16.5',
+                'geometry_contract' => 'B16_5_47_FLANGE_LENGTH_THROUGH_HUB_V1',
+                'fitting_standard' => $standard ?? 'B16.5',
+                'standard_code' => $standard ?? 'B16.5',
                 'standard_edition_year' => 2025,
                 'flange_type' => $flangeType,
                 'pressure_class' => $class,
+                'flange_series' => $series,
                 'reference_source' => $dimensions->source(),
             ],
         ];
@@ -53,11 +61,21 @@ final class FlangeGeometryProfile
             return self::unresolved($base,$reason);
         }
 
-        $lookup = $dimensions->lookup($nps,$class,$flangeType);
+        $lookup = $dimensions->lookup($nps,$class,$flangeType,$series,$standard);
         if (($lookup['status'] ?? null) !== 'AVAILABLE' || ! is_array($lookup['row'] ?? null)) {
             return self::unresolved($base, (string)($lookup['reason'] ?? 'REFERENCE_DATA_NOT_LOADED'));
         }
         $row = $lookup['row'];
+
+        // Enrich base with resolved standard/series from row if caller didn't specify
+        $resolvedStandard = $row['standard'] ?? $standard ?? 'B16.5';
+        $resolvedSeries = $row['series'] ?? $series;
+        $base['profile_parameters']['standard_code'] = $resolvedStandard;
+        $base['profile_parameters']['fitting_standard'] = $resolvedStandard;
+        $base['profile_parameters']['flange_series'] = $resolvedSeries;
+        if ($resolvedStandard === 'B16.47') {
+            $base['profile_parameters']['standard_edition_year'] = 2020;
+        }
 
         // Select length based on flange type
         $length = null;
@@ -118,12 +136,19 @@ final class FlangeGeometryProfile
         FlangeDimensions $dimensions,
     ): array {
         $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
-        // Flange ports: one BW, one FL. Use component nominal_size.
         $nps = $component->nominal_size;
         $class = $component->fitting_class_designation !== null ? (int)$component->fitting_class_designation : null;
         $flangeType = $component->fitting_qualifier !== null ? strtoupper(trim((string)$component->fitting_qualifier)) : null;
-        // Map qualifier aliases: THD -> THREADED, etc. Already handled in switch
-        return self::resolve($nps,$class,$flangeType,$dimensions);
+        // Try to infer series/standard from component's fitting_standard if it encodes series (e.g., B16.47A)
+        $rawStd = $component->fitting_standard !== null ? strtoupper(trim((string)$component->fitting_standard)) : null;
+        $series = null;
+        $standard = $rawStd;
+        if ($rawStd === 'B16.47A') { $standard='B16.47'; $series='A'; }
+        elseif ($rawStd === 'B16.47B') { $standard='B16.47'; $series='B'; }
+        // Future: if component gains a dedicated flange_series column, read it here:
+        // $series = $component->flange_series ?? $series;
+
+        return self::resolve($nps,$class,$flangeType,$dimensions,$series,$standard);
     }
 
     private static function unresolved(array $p, string $reason): array

@@ -826,7 +826,7 @@ final class ComponentService
                     'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
                 ]);
             }
-            if ($classDesignation !== null && ! in_array($classDesignation, [150,300,400,600,900,1500,2500], true)) {
+            if ($classDesignation !== null && ! in_array($classDesignation, [75,150,300,400,600,900,1500,2500], true)) {
                 throw ValidationException::withMessages([
                     'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
                 ]);

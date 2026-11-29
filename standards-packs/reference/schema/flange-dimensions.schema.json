@@ -2,51 +2,257 @@
   "$schema": "https://json-schema.org/draft-2020-12/schema",
   "title": "Flange dimensions reference pack (B16.5 / B16.47)",
   "type": "object",
-  "required": ["refId", "version", "source", "standard", "units", "conventions", "dimensions"],
+  "required": [
+    "refId",
+    "version",
+    "source",
+    "standard",
+    "units",
+    "conventions",
+    "dimensions"
+  ],
   "additionalProperties": false,
   "properties": {
-    "refId": { "const": "flange-dimensions" },
-    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
-    "source": { "type": "string", "minLength": 20 },
+    "refId": {
+      "const": "flange-dimensions"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 20
+    },
     "standard": {
       "type": "object",
-      "required": ["code", "editionYear"],
+      "required": [
+        "code",
+        "editionYear"
+      ],
       "properties": {
-        "code": { "type": "string" },
-        "editionYear": { "type": "integer" }
+        "code": {
+          "type": "string"
+        },
+        "editionYear": {
+          "type": "integer"
+        }
       }
     },
-    "units": { "type": "object" },
-    "conventions": { "type": "object" },
+    "units": {
+      "type": "object"
+    },
+    "conventions": {
+      "type": "object"
+    },
     "dimensions": {
       "type": "array",
       "minItems": 1,
       "maxItems": 5000,
       "items": {
         "type": "object",
-        "required": ["class", "nps", "npsDecimal", "dn", "odMm", "tfMm", "sourceTable"],
+        "required": [
+          "class",
+          "nps",
+          "npsDecimal",
+          "dn",
+          "odMm",
+          "tfMm",
+          "sourceTable"
+        ],
         "additionalProperties": true,
         "properties": {
-          "class": { "type": "integer", "enum": [150, 300, 400, 600, 900, 1500, 2500] },
-          "nps": { "type": "string" },
-          "npsDecimal": { "type": "number" },
-          "dn": { "type": "integer" },
-          "odMm": { "type": ["number", "null"] },
-          "tfMm": { "type": ["number", "null"] },
-          "tfLapMm": { "type": ["number", "null"] },
-          "hubDiaXMm": { "type": ["number", "null"] },
-          "hubTopDiaAhMm": { "type": ["number", "null"] },
-          "threadLengthTMm": { "type": ["number", "null"] },
-          "counterboreQmm": { "type": ["number", "null"] },
-          "boreRadiusRMm": { "type": ["number", "null"] },
-          "socketDepthDMm": { "type": ["number", "null"] },
-          "lengthThroughHubThreadedMm": { "type": ["number", "null"] },
-          "lengthThroughHubLappedMm": { "type": ["number", "null"] },
-          "lengthThroughHubWnMm": { "type": ["number", "null"] },
-          "boreSlipSocketB2Mm": { "type": ["number", "null"] },
-          "boreLappedB1Mm": { "type": ["number", "null"] },
-          "boreWnBMm": { "type": ["number", "null"] },
-          "sourceTable": { "type": "string" }
+          "class": {
+            "type": "integer",
+            "enum": [
+              75,
+              150,
+              300,
+              400,
+              600,
+              900,
+              1500,
+              2500
+            ]
+          },
+          "nps": {
+            "type": "string"
+          },
+          "npsDecimal": {
+            "type": "number"
+          },
+          "dn": {
+            "type": "integer"
+          },
+          "odMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tfMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tfLapMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hubDiaXMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hubTopDiaAhMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "threadLengthTMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "counterboreQmm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "boreRadiusRMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "socketDepthDMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lengthThroughHubThreadedMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lengthThroughHubLappedMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lengthThroughHubWnMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "boreSlipSocketB2Mm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "boreLappedB1Mm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "boreWnBMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sourceTable": {
+            "type": "string"
+          },
+          "standard": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "B16.5",
+              "B16.47",
+              null
+            ]
+          },
+          "series": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A",
+              "B",
+              null
+            ]
+          },
+          "tfWnfMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tfBlindMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "raisedFaceDiaMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "boltCircleDiaMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "numBolts": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "boltHoleDiaIn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "boltDiaIn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "filletRadiusR1Mm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "studBoltLengthMm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
         }
       }
     }
