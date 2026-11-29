@@ -15,6 +15,8 @@ use InvalidArgumentException;
  * FL face at +X at distance Y (or tf for blind). For WN, Y includes hub + thickness.
  *
  * B16.5 (1/2-24, 150-2500) and B16.47 (26-60, Series A/B) share the same contract.
+ * Pack is dual-unit (mm + inch); this profile resolves length in MM (coordinate_unit
+ * stays MM) but reference_row carries both …Mm and …In for downstream consumers.
  * Series is inferred from component when available; default for ambiguous B16.47 sizes is Series A (SP-44).
  */
 final class FlangeGeometryProfile
