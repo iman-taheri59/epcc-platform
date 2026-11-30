@@ -479,6 +479,7 @@ final class ComponentPoseService
             ...LinearTwoPortComponentGeometryProfile::SUPPORTED_TEMPLATES,
             'ELBOW',
             'CAP',
+            'PLUG',
             'TEE',
             'CROSS',
             'REDUCER',
@@ -514,6 +515,7 @@ final class ComponentPoseService
                 is_string($capThicknessSource) ? $capThicknessSource : null,
                 $this->fittingDimensions,
             ),
+            'PLUG' => $this->resolvePlugGeometryProfile($component),
             'TEE' => $this->resolveTeeGeometryProfile($component),
             'CROSS' => $this->resolveCrossGeometryProfile($component),
             'REDUCER' => $this->resolveReducerGeometryProfile($component),
@@ -726,6 +728,20 @@ final class ComponentPoseService
         );
     }
 
+    /** @return array<string,mixed> */
+    private function resolvePlugGeometryProfile(Component $component): array
+    {
+        $form = strtoupper(trim((string) $component->fitting_qualifier));
+        if ($form === '') {
+            $form = 'SQUARE_HEAD';
+        }
+        return \App\Services\ForgedPlugGeometryProfile::resolve(
+            $form,
+            $component->nominal_size,
+            $this->forgedFittingDimensions,
+        );
+    }
+
     private function assertProfilePortShape(Component $component): void
     {
         if (! $this->profilePortShapeMatches($component)) {
@@ -747,6 +763,15 @@ final class ComponentPoseService
             return $actual === [['seq' => 1, 'role' => 'RUN']]
                 && $ports->first() !== null
                 && strtoupper((string) $ports->first()->end_type) === 'BW';
+        }
+
+        if ($component->template_code === 'PLUG') {
+            return $actual === [['seq' => 1, 'role' => 'RUN']]
+                && $ports->first() !== null
+                && strtoupper((string) $ports->first()->end_type) === 'SC'
+                && in_array(strtoupper(trim((string) $component->fitting_qualifier)), \App\Services\ForgedPlugGeometryProfile::SUPPORTED_FORMS, true)
+                && (int) ($component->fitting_class_designation ?? 3000) === 3000
+                && $component->fitting_standard === 'B16.11';
         }
 
         if ($component->template_code === 'TEE') {

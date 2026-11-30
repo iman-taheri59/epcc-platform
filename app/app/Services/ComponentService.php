@@ -892,6 +892,35 @@ final class ComponentService
             return ['standard'=>$standardToStore,'qualifier'=>$flangeQualifier,'classDesignation'=>$classDesignation,'endType'=>null];
         }
 
+        if ($templateCode === 'PLUG') {
+            if ($standard !== null && $standard !== 'B16.11') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($qualifier === '') {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_required'),
+                ]);
+            }
+            if (! in_array($qualifier, \App\Services\ForgedPlugGeometryProfile::SUPPORTED_FORMS, true)) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null && $classDesignation !== 3000) {
+                throw ValidationException::withMessages([
+                    'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                ]);
+            }
+            if ($endType !== null && $endType !== 'SC') {
+                throw ValidationException::withMessages([
+                    'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                ]);
+            }
+            return ['standard' => 'B16.11', 'qualifier' => $qualifier, 'classDesignation' => 3000, 'endType' => 'SC'];
+        }
+
         if ($templateCode !== 'ELBOW') {
             if ($qualifier !== '' || $standard !== null || $classDesignation !== null || $endType !== null) {
                 throw ValidationException::withMessages([
