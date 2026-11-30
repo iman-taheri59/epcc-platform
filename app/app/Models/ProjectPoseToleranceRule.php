@@ -54,5 +54,5 @@ final class ProjectPoseToleranceRule extends Model
         return $this->belongsTo(Company::class);
     }
 
-    public const TYPES = ['TWO_PORT', 'BRANCH_BETA', 'BRANCH_STATION', 'HOST_SURFACE'];
+    public const TYPES = ['TWO_PORT', 'BRANCH_BETA', 'BRANCH_STATION', 'HOST_SURFACE', 'WALL_SURFACE'];
 }

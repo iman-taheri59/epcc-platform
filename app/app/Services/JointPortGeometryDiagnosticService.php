@@ -1079,6 +1079,10 @@ final class JointPortGeometryDiagnosticService
             $rule = $this->normalizeRule($toleranceRules['HOST_SURFACE'] ?? null);
             $diagnostic['branch_host_surface_geometry'] = $this->assessHostSurface($diagnostic['branch_host_surface_geometry'], $rule);
         }
+        if (isset($diagnostic['branch_wall_surface_geometry']) && is_array($diagnostic['branch_wall_surface_geometry'])) {
+            $rule = $this->normalizeRule($toleranceRules['WALL_SURFACE'] ?? null);
+            $diagnostic['branch_wall_surface_geometry'] = $this->assessWallSurface($diagnostic['branch_wall_surface_geometry'], $rule);
+        }
 
         return $diagnostic;
     }
@@ -1264,6 +1268,33 @@ final class JointPortGeometryDiagnosticService
         $diagnostic['tolerance_rule_id'] = $rule['id'] ?? null;
         $diagnostic['tolerance_source_ref'] = $rule['source_ref'] ?? null;
         $diagnostic['tolerance_max_radial_residual_mm'] = $maxRadial;
+
+        return $diagnostic;
+    }
+
+    /** @param array<string,mixed> $diagnostic @param array<string,mixed>|null $rule @return array<string,mixed> */
+    private function assessWallSurface(array $diagnostic, ?array $rule): array
+    {
+        if (($diagnostic['status'] ?? null) !== 'UNASSESSED' || $rule === null) {
+            return $diagnostic;
+        }
+        $maxRadial = $rule['max_radial_residual_mm'] ?? null;
+        if ($maxRadial === null) {
+            return $diagnostic;
+        }
+        $gap = $diagnostic['branch_wall_gap_to_header_outer_surface_mm'] ?? null;
+        if (! is_finite((float) ($gap ?? NAN))) {
+            return $diagnostic;
+        }
+        $pass = abs((float) $gap) <= (float) $maxRadial + 1e-9;
+        $diagnostic['status'] = $pass ? 'PASS' : 'FAIL';
+        $diagnostic['reason'] = $pass ? 'WITHIN_TOLERANCE' : 'TOLERANCE_EXCEEDED';
+        $diagnostic['tolerance_rule_id'] = $rule['id'] ?? null;
+        $diagnostic['tolerance_source_ref'] = $rule['source_ref'] ?? null;
+        $diagnostic['tolerance_max_radial_residual_mm'] = $maxRadial;
+        if (isset($diagnostic['branch_wall_gap_to_header_outer_surface_mm'])) {
+            $diagnostic['tolerance_max_wall_gap_mm'] = $maxRadial;
+        }
 
         return $diagnostic;
     }
