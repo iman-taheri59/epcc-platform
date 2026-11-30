@@ -30,7 +30,7 @@ final class ProjectPoseToleranceController extends Controller
         $project = $this->resolveProject($user, $projectCode);
 
         $data = $request->validate([
-            'diagnostic_type' => ['required', 'string', 'in:TWO_PORT,BRANCH_BETA,BRANCH_STATION,HOST_SURFACE'],
+            'diagnostic_type' => ['required', 'string', 'in:TWO_PORT,BRANCH_BETA,BRANCH_STATION,HOST_SURFACE,WALL_SURFACE'],
             'source_ref' => ['required', 'string', 'max:256'],
             'source_edition' => ['nullable', 'string', 'max:32'],
             'notes' => ['nullable', 'string', 'max:4000'],

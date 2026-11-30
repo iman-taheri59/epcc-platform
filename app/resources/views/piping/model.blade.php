@@ -862,6 +862,7 @@
             <option value="BRANCH_BETA">BRANCH_BETA (beta delta)</option>
             <option value="BRANCH_STATION">BRANCH_STATION (station plus point to axis)</option>
             <option value="HOST_SURFACE">HOST_SURFACE (radial)</option>
+            <option value="WALL_SURFACE">WALL_SURFACE (branch wall gap)</option>
           </select>
         </label>
         <label style="font-size:11px;color:var(--muted);">max_gap_mm <input name="max_gap_mm" type="number" step="0.001" min="0.001" placeholder="e.g. 1.6" style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;"></label>
@@ -1199,7 +1200,23 @@
           @if(($diagnostic['snapshot_state'] ?? null) !== 'STALE' && is_array($branchWallSurfaceGeometry))
             <div style="margin-top:5px;padding-top:4px;border-top:1px solid var(--line);">
               <strong>Branch wall to header surface</strong>
-              @if(($branchWallSurfaceGeometry['status'] ?? null) === 'UNASSESSED')
+              @if(($branchWallSurfaceGeometry['status'] ?? null) === 'PASS' || ($branchWallSurfaceGeometry['status'] ?? null) === 'FAIL')
+                @php $wPass = ($branchWallSurfaceGeometry['status'] ?? null) === 'PASS'; @endphp
+                <div style="color:{{ $wPass ? '#86efac' : '#f87171' }};"><strong>{{ $branchWallSurfaceGeometry['status'] }}</strong>
+                  Host OD: <bdi>{{ $formatMm($branchWallSurfaceGeometry['host_pipe_outer_diameter_mm']) }} mm</bdi>
+                  · Branch OD: <bdi>{{ $formatMm($branchWallSurfaceGeometry['branch_pipe_outer_diameter_mm']) }} mm</bdi>
+                  · Wall gap to header: <bdi>{{ $formatMm($branchWallSurfaceGeometry['branch_wall_gap_to_header_outer_surface_mm']) }} mm</bdi> @if(isset($branchWallSurfaceGeometry['tolerance_max_radial_residual_mm'])) · ≤ {{ $formatMm($branchWallSurfaceGeometry['tolerance_max_radial_residual_mm']) }} mm @endif
+                  @if(isset($branchWallSurfaceGeometry['effective_branch_radius_radial_mm'])) <small style="color:var(--muted);">(eff. Rb radial {{ $formatMm($branchWallSurfaceGeometry['effective_branch_radius_radial_mm']) }} mm @ beta {{ $branchWallSurfaceGeometry['beta_geometry_deg'] }}°)</small> @endif
+                </div>
+                @php $branchWallRef = $branchWallSurfaceGeometry['branch_pipe_size_reference'] ?? null; @endphp
+                @if(is_array($branchWallRef))
+                  <small style="display:block;color:var(--muted);">
+                    Host: <bdi>{{ $branchWallSurfaceGeometry['host_pipe_size_reference']['ref_id'] ?? '—' }}</bdi> · Branch: <bdi>{{ $branchWallRef['ref_id'] ?? '—' }}</bdi>
+                    · gap = rootResidual − Rb·sin(beta); negative = branch wall inside header OD
+                  </small>
+                @endif
+                <small style="color:var(--muted);">Source: {{ $branchWallSurfaceGeometry['tolerance_source_ref'] ?? '—' }}</small>
+              @elseif(($branchWallSurfaceGeometry['status'] ?? null) === 'UNASSESSED')
                 <div>
                   Host OD: <bdi>{{ $formatMm($branchWallSurfaceGeometry['host_pipe_outer_diameter_mm']) }} mm</bdi>
                   · Branch OD: <bdi>{{ $formatMm($branchWallSurfaceGeometry['branch_pipe_outer_diameter_mm']) }} mm</bdi>
