@@ -480,6 +480,7 @@ final class ComponentPoseService
             'ELBOW',
             'CAP',
             'PLUG',
+            'BUSHING',
             'TEE',
             'CROSS',
             'REDUCER',
@@ -516,6 +517,7 @@ final class ComponentPoseService
                 $this->fittingDimensions,
             ),
             'PLUG' => $this->resolvePlugGeometryProfile($component),
+            'BUSHING' => $this->resolveBushingGeometryProfile($component),
             'TEE' => $this->resolveTeeGeometryProfile($component),
             'CROSS' => $this->resolveCrossGeometryProfile($component),
             'REDUCER' => $this->resolveReducerGeometryProfile($component),
@@ -742,6 +744,22 @@ final class ComponentPoseService
         );
     }
 
+    /** @return array<string,mixed> */
+    private function resolveBushingGeometryProfile(Component $component): array
+    {
+        $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
+        $largePort = $ports->first(fn ($p): bool => (string) $p->role === 'LARGE');
+        $smallPort = $ports->first(fn ($p): bool => (string) $p->role === 'SMALL');
+        $largeNps = $largePort?->nominal_size ?? $component->nominal_size;
+        $smallNps = $smallPort?->nominal_size;
+        return \App\Services\ForgedBushingGeometryProfile::resolve(
+            $largeNps,
+            $smallNps,
+            $this->forgedFittingDimensions,
+            $this->pipeReference,
+        );
+    }
+
     private function assertProfilePortShape(Component $component): void
     {
         if (! $this->profilePortShapeMatches($component)) {
@@ -770,6 +788,14 @@ final class ComponentPoseService
                 && $ports->first() !== null
                 && strtoupper((string) $ports->first()->end_type) === 'SC'
                 && in_array(strtoupper(trim((string) $component->fitting_qualifier)), \App\Services\ForgedPlugGeometryProfile::SUPPORTED_FORMS, true)
+                && (int) ($component->fitting_class_designation ?? 3000) === 3000
+                && $component->fitting_standard === 'B16.11';
+        }
+
+        if ($component->template_code === 'BUSHING') {
+            return $actual === [['seq' => 1, 'role' => 'LARGE'], ['seq' => 2, 'role' => 'SMALL']]
+                && $ports->every(fn ($port): bool => strtoupper((string) $port->end_type) === 'SC')
+                && strtoupper(trim((string) $component->fitting_qualifier)) === 'HEX'
                 && (int) ($component->fitting_class_designation ?? 3000) === 3000
                 && $component->fitting_standard === 'B16.11';
         }
