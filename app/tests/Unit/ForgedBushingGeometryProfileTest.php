@@ -111,7 +111,13 @@ final class ForgedBushingGeometryProfileTest extends TestCase
         self::assertSame('UNRESOLVED', $missLarge['status']);
         self::assertSame('LARGE_NPS_REQUIRED', $missLarge['reason']);
 
-        $badNps = ForgedBushingGeometryProfile::resolve('1', '6', $dimensions, $pipe);
+        // 6 exists but violates LARGE>SMALL (1 <= 6), so SIZE_RULE takes precedence over missing
+        $badRule = ForgedBushingGeometryProfile::resolve('1', '6', $dimensions, $pipe);
+        self::assertSame('UNRESOLVED', $badRule['status']);
+        self::assertSame('SIZE_RULE_LARGE_MUST_EXCEED_SMALL', $badRule['reason']);
+
+        // Truly unknown size should be SIZE_NOT_IN_PIPE_REFERENCE
+        $badNps = ForgedBushingGeometryProfile::resolve('1', '99', $dimensions, $pipe);
         self::assertSame('UNRESOLVED', $badNps['status']);
         self::assertSame('SIZE_NOT_IN_PIPE_REFERENCE', $badNps['reason']);
     }
