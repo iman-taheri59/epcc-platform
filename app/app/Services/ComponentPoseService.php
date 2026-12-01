@@ -491,6 +491,9 @@ final class ComponentPoseService
             'OLET',
             'VALVE',
             'FLANGE',
+            'GASKET',
+            'BLIND',
+            'SPECTACLE_BLIND',
         ], true);
     }
 
@@ -528,6 +531,9 @@ final class ComponentPoseService
             'OLET' => $this->resolveOletGeometryProfile($component),
             'VALVE' => $this->resolveValveGeometryProfile($component),
             'FLANGE' => $this->resolveFlangeGeometryProfile($component),
+            'GASKET' => $this->resolveGasketGeometryProfile($component),
+            'BLIND' => $this->resolveBlindGeometryProfile($component),
+            'SPECTACLE_BLIND' => $this->resolveSpectacleBlindGeometryProfile($component),
             default => throw new InvalidArgumentException('No sourced component geometry profile is defined.'),
         };
     }
@@ -756,6 +762,24 @@ final class ComponentPoseService
     }
 
     /** @return array<string,mixed> */
+    private function resolveGasketGeometryProfile(Component $component): array
+    {
+        return \App\Services\GasketGeometryProfile::resolve($component->nominal_size);
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveBlindGeometryProfile(Component $component): array
+    {
+        return \App\Services\BlindGeometryProfile::resolveForComponent($component, $this->flangeDimensions);
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveSpectacleBlindGeometryProfile(Component $component): array
+    {
+        return \App\Services\SpectacleBlindGeometryProfile::resolveForComponent($component, $this->flangeDimensions);
+    }
+
+    /** @return array<string,mixed> */
     private function resolvePlugGeometryProfile(Component $component): array
     {
         $form = strtoupper(trim((string) $component->fitting_qualifier));
@@ -897,6 +921,26 @@ final class ComponentPoseService
                 ['seq' => 1, 'role' => 'INLET'],
                 ['seq' => 2, 'role' => 'OUTLET'],
             ];
+        }
+
+        if ($component->template_code === 'GASKET') {
+            return $actual === [
+                ['seq' => 1, 'role' => 'RUN'],
+                ['seq' => 2, 'role' => 'RUN'],
+            ] && $ports->every(fn ($port): bool => in_array(strtoupper((string) $port->end_type), ['FL','RF'], true));
+        }
+
+        if ($component->template_code === 'BLIND') {
+            return $actual === [['seq' => 1, 'role' => 'RUN']]
+                && $ports->first() !== null
+                && in_array(strtoupper((string) $ports->first()->end_type), ['FL','RF'], true);
+        }
+
+        if ($component->template_code === 'SPECTACLE_BLIND') {
+            return $actual === [
+                ['seq' => 1, 'role' => 'RUN'],
+                ['seq' => 2, 'role' => 'RUN'],
+            ] && $ports->every(fn ($port): bool => in_array(strtoupper((string) $port->end_type), ['FL','RF'], true));
         }
 
         if ($component->template_code === 'FLANGE') {
