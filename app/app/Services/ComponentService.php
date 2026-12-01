@@ -891,6 +891,84 @@ final class ComponentService
             return ['standard'=>$standardToStore,'qualifier'=>$valveQualifier,'classDesignation'=>$classDesignation,'endType'=>$endTypeToStore];
         }
 
+        if ($templateCode === 'GASKET') {
+            if ($qualifier !== '') {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.fitting_qualifier_not_applicable'),
+                ]);
+            }
+            if ($standard !== null && ! in_array($standard, ['B16.5','B16.47','B16.47A','B16.47B','B16.20'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null && ! in_array($classDesignation, [75,150,300,400,600,900,1500,2500], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                ]);
+            }
+            if ($endType !== null && ! in_array($endType, ['FL','RF'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                ]);
+            }
+            $std = $standard;
+            if ($classDesignation !== null && $std === null) $std = 'B16.5';
+            return ['standard'=>$std,'qualifier'=>null,'classDesignation'=>$classDesignation,'endType'=>null];
+        }
+
+        if ($templateCode === 'BLIND') {
+            if ($qualifier !== '') {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.fitting_qualifier_not_applicable'),
+                ]);
+            }
+            if ($standard !== null && ! in_array($standard, ['B16.5','B16.47','B16.47A','B16.47B'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null && ! in_array($classDesignation, [75,150,300,400,600,900,1500,2500], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                ]);
+            }
+            if ($endType !== null && ! in_array($endType, ['FL','RF'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                ]);
+            }
+            $std = $standard;
+            if ($classDesignation !== null && $std === null) $std = 'B16.5';
+            return ['standard'=>$std,'qualifier'=>null,'classDesignation'=>$classDesignation,'endType'=>null];
+        }
+
+        if ($templateCode === 'SPECTACLE_BLIND') {
+            if ($qualifier !== '') {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.fitting_qualifier_not_applicable'),
+                ]);
+            }
+            if ($standard !== null && ! in_array($standard, ['B16.5','B16.47','B16.47A','B16.47B','B16.48'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null && ! in_array($classDesignation, [75,150,300,400,600,900,1500,2500], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                ]);
+            }
+            if ($endType !== null && ! in_array($endType, ['FL','RF'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                ]);
+            }
+            $std = $standard;
+            if ($classDesignation !== null && $std === null) $std = 'B16.5';
+            return ['standard'=>$std,'qualifier'=>null,'classDesignation'=>$classDesignation,'endType'=>null];
+        }
+
         if ($templateCode === 'FLANGE') {
             $allowedFlangeTypes = ['WN','SO','BL','SW','THD','THREADED','LJ','LAPPED'];
             if ($qualifier !== '' && ! in_array($qualifier, $allowedFlangeTypes, true)) {
@@ -898,7 +976,7 @@ final class ComponentService
                     'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
                 ]);
             }
-            if ($standard !== null && ! in_array($standard, ['B16.5','B16.47'], true)) {
+            if ($standard !== null && ! in_array($standard, ['B16.5','B16.47','B16.47A','B16.47B'], true)) {
                 throw ValidationException::withMessages([
                     'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
                 ]);

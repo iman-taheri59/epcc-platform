@@ -136,7 +136,16 @@ final class ItrDossierHttpTest extends TestCase
 
         $this->assertNotNull($row);
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $row->digest);
-        $this->assertStringContainsString(substr((string) $row->digest, 0, 12), (string) session('status'));
+        // Digest is hex; when the 12-char prefix happens to be all digits (e.g. 912760979746) the
+        // fa locale converts it via LocalisedNumberTranslator (ctype_digit -> CalendarUtils::convertNumbers).
+        // Assert either ASCII or Persian form so the test is not flaky on random digests.
+        $expectedAscii = substr((string) $row->digest, 0, 12);
+        $expectedPersian = \Morilog\Jalali\CalendarUtils::convertNumbers($expectedAscii);
+        $status = (string) session('status');
+        $this->assertTrue(
+            str_contains($status, $expectedAscii) || str_contains($status, $expectedPersian),
+            "Status should contain digest prefix in ASCII or Persian digits. Status: {$status} Expected: {$expectedAscii}",
+        );
         $this->assertSame('FROZEN', $row->state);
 
         // The dossier is trigger-derived, so the kind is not ours to choose.
