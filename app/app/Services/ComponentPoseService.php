@@ -484,6 +484,7 @@ final class ComponentPoseService
             'TEE',
             'CROSS',
             'REDUCER',
+            'SWAGE',
             'STUB_END',
             'COUPLING',
             'UNION',
@@ -521,6 +522,7 @@ final class ComponentPoseService
             'TEE' => $this->resolveTeeGeometryProfile($component),
             'CROSS' => $this->resolveCrossGeometryProfile($component),
             'REDUCER' => $this->resolveReducerGeometryProfile($component),
+            'SWAGE' => $this->resolveSwageGeometryProfile($component),
             'STUB_END' => $this->resolveStubEndGeometryProfile($component),
             'COUPLING', 'UNION' => $this->resolveCouplingGeometryProfile($component),
             'OLET' => $this->resolveOletGeometryProfile($component),
@@ -665,6 +667,29 @@ final class ComponentPoseService
         }
 
         return ButtWeldReducerGeometryProfile::resolve(
+            $largeNps,
+            $smallNps,
+            $qualifier,
+            $this->fittingDimensions,
+            $this->pipeReference,
+        );
+    }
+
+    /** @return array<string,mixed> */
+    private function resolveSwageGeometryProfile(Component $component): array
+    {
+        $ports = $component->relationLoaded('ports') ? $component->getRelation('ports') : $component->ports()->get();
+        $largePort = $ports->first(fn ($p): bool => (string) $p->role === 'LARGE');
+        $smallPort = $ports->first(fn ($p): bool => (string) $p->role === 'SMALL');
+        $largeNps = $largePort?->nominal_size ?? $component->nominal_size;
+        $smallNps = $smallPort?->nominal_size;
+
+        $qualifier = $component->fitting_qualifier;
+        if ($qualifier === null || trim((string) $qualifier) === '') {
+            $qualifier = 'CONCENTRIC';
+        }
+
+        return \App\Services\SwageGeometryProfile::resolve(
             $largeNps,
             $smallNps,
             $qualifier,
@@ -835,6 +860,15 @@ final class ComponentPoseService
                 ['seq' => 3, 'role' => 'BRANCH'],
                 ['seq' => 4, 'role' => 'BRANCH'],
             ] && $ports->every(fn ($port): bool => strtoupper((string) $port->end_type) === 'BW');
+        }
+
+        if ($component->template_code === 'SWAGE') {
+            return $actual === [
+                ['seq' => 1, 'role' => 'LARGE'],
+                ['seq' => 2, 'role' => 'SMALL'],
+            ] && $ports->every(fn ($port): bool => strtoupper((string) $port->end_type) === 'PL')
+                && in_array(strtoupper(trim((string) $component->fitting_qualifier)), ['CONCENTRIC','ECCENTRIC'], true)
+                && in_array($component->fitting_standard, ['MSS SP-95','B16.9', null], true);
         }
 
         if ($component->template_code === 'REDUCER') {
