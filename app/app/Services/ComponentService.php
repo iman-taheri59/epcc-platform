@@ -669,6 +669,36 @@ final class ComponentService
             ];
         }
 
+        if ($templateCode === 'SWAGE') {
+            if ($standard !== null && $standard !== 'MSS SP-95' && $standard !== 'B16.9') {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.fitting_qualifier_not_applicable'),
+                ]);
+            }
+            // End type is PL (plain) by template; allow null/PL only.
+            if ($endType !== null && $endType !== 'PL') {
+                throw ValidationException::withMessages([
+                    'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                ]);
+            }
+            if ($qualifier === '') {
+                $qualifier = 'CONCENTRIC';
+            }
+            if (! in_array($qualifier, ['CONCENTRIC', 'ECCENTRIC'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_required'),
+                ]);
+            }
+            // Default to MSS SP-95 synthetic (H from B16.9 Table 6.1-11). Allow explicit B16.9 for legacy compat.
+            $stdToStore = $standard ?? 'MSS SP-95';
+            return ['standard' => $stdToStore, 'qualifier' => $qualifier, 'classDesignation' => null, 'endType' => null];
+        }
+
         if ($templateCode === 'REDUCER') {
             if ($standard !== null && $standard !== 'B16.9') {
                 throw ValidationException::withMessages([
