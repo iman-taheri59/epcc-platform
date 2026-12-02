@@ -11,14 +11,18 @@ use App\Support\Reference\RingJointGasketDimensions;
  *
  * Ring is an inter-flange metallic sealing element (oval/octagonal R, pressure-
  * energized RX, BX). Origin at left FL face centre, +X toward right FL face.
- * Thickness is the ring height (octagonal H for R, H for RX/BX) from B16.20 Tables I-2/I-3/I-4.
+ * Thickness is the ring height (octagonal H for R, H for RX/BX) from B16.20-2023 Tables RJ-5-1/RJ-5-3/RJ-5-5.
  * When a RingJointGasketDimensions pack is available and a ring number or mapped NPS×Class
- * for style R resolves, the per-ring height is used (e.g., R-11 H 0.38in/9.65mm, R-23 H 0.63in/16.00mm).
+ * for style R resolves, the per-ring height is used (e.g., R-11 H 0.38in/9.7mm, R-23 H 0.63in/16.0mm).
  * Fallback synthetic heights per profile (R 14.29, RX 19.05, BX 22.23 mm) are retained only when
  * the pack is absent or the size/class is outside coverage (UNRESOLVED vs synthetic is call-site choice).
  *
  * Port outward normals: left -X, right +X. Roll has no effect (axisymmetric
  * for R, and BX/RX clocking is not modelled as port rotation).
+ * Wiring: Component fitting_qualifier (R/RX/BX) + fitting_class_designation (75..2500) + nominal_size
+ * → ringNumber via RingJointGasketDimensions (R: NPS×Class→R, RX: R→RX same suffix, BX: direct ringNumber).
+ * Direct ringNumber can also be supplied in tag/external_ref (e.g., "BX-150" or "RX-20") and is preferred
+ * when present; otherwise NPS×Class mapping is used for R/RX.
  */
 final class RingGeometryProfile
 {
@@ -226,11 +230,33 @@ final class RingGeometryProfile
         $qualifier = $component->fitting_qualifier;
         $qualifier = $qualifier === null || trim((string) $qualifier) === '' ? 'R' : strtoupper(trim((string) $qualifier));
         $class = $component->fitting_class_designation !== null ? (int) $component->fitting_class_designation : null;
-        // Try to infer ringNumber from tag/external_ref? Not stored; for now use null and rely on NPS×Class.
-        // Future: if component had ringNumber column, read it here.
+
+        // Direct ringNumber: check tag / external_ref for a ring-number token (e.g., "R-23", "RX-20", "BX-150").
+        // This is how BX (and explicit RX/R) are selected, since B16.5 flange mapping only covers R.
+        // Also honors a qualifier that itself looks like a ring number (defensive; ComponentService currently restricts to R/RX/BX).
         $ringNumber = null;
-        // Heuristic: if fitting_standard is like "R-23" or external_ref holds ringNumber, could parse, but not yet.
-        // For BX where NPS×Class mapping not available, caller must supply ringNumber via tag; not yet.
+        $candidates = [
+            $component->tag ?? null,
+            $component->external_ref ?? null,
+            // Allow qualifier-as-ringNumber for callers that bypass ComponentService validation (tests, imports)
+            $component->fitting_qualifier ?? null,
+        ];
+        foreach ($candidates as $candidate) {
+            if ($candidate === null) continue;
+            $text = strtoupper(trim((string) $candidate));
+            if (preg_match('/\b(R|RX|BX)-?0*(\d+)\b/', $text, $m)) {
+                // m[1]=letters, m[2]=digits without leading zeros
+                $digits = ltrim($m[2], '0');
+                if ($digits === '') $digits = '0';
+                $ringNumber = $m[1] . '-' . $digits;
+                // If ringNumber came from qualifier, use its letters as style
+                if ($candidate === $component->fitting_qualifier && in_array($m[1], ['R','RX','BX'], true)) {
+                    $qualifier = $m[1];
+                }
+                break;
+            }
+        }
+
         return self::resolve($component->nominal_size, $qualifier, $dimensions, $class, $ringNumber);
     }
 }

@@ -9,10 +9,10 @@ use RuntimeException;
 /**
  * Read-only lookup for ASME B16.20 ring-joint gaskets (R/RX/BX).
  *
- * Pack: ring-joint-gasket-dimensions.ref.json v1.0.0 — 159 dims (R 94 + RX 41 + BX 24) each row carries
- * In (as-printed) and Mm (In*25.4) fields; thickness is H (R oct H, RX H, BX H).
- * Plus 152 B16.5 ringNumberMapping entries (NPS×Class → R-number via B16.5 Tables 4-7).
- * Secondary transcription cross-verified flangeboltchart vs patriotbolt; verified false pending PDF SHA.
+ * Pack: ring-joint-gasket-dimensions.ref.json v1.1.0 — 159 dims (R 94 + RX 41 + BX 24) each row carries
+ * In and Mm as printed in B16.20-2023 Tables RJ-5-1/RJ-5-3/RJ-5-5 (dual columns, per GR-4 not In*25.4 derived); thickness is H (R oct H, RX H, BX H).
+ * Plus 152 B16.5 ringNumberMapping entries (NPS×Class → R-number via B16.5 Tables 4-7 / RJ-5-2/4/6).
+ * Primary verified against B16.20-2023 PDF SHA bb326b7f (62 pages, Dec 22 2023, Tables RJ-5-1/RJ-5-3/RJ-5-5 via pdfplumber); cross-checked vs flangeboltchart/patriotbolt secondary.
  *
  * Index keys: ringNumber (e.g., R-23) for direct lookup, and nps|class for flange mapping (R only).
  */
