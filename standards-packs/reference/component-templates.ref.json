@@ -1,7 +1,7 @@
 {
   "refId": "component-templates",
-  "version": "1.4.1",
-  "source": "ADR-009 section 2 (port counts come from templates, the Plant 3D catalog-template pattern); ADR-010 section 2 (two-tier: universal read-only, project-defined additive); BRANCH_PAD two-interface shape (ADR-006 §16, owner requirement 2026-11-11); RING B16.20 ring-joint (R/RX/BX) per-ring H r2 2026-12-02",
+  "version": "1.4.2",
+  "source": "ADR-009 section 2 (port counts come from templates, the Plant 3D catalog-template pattern); ADR-010 section 2 (two-tier: universal read-only, project-defined additive); BRANCH_PAD two-interface shape (ADR-006 §16, owner requirement 2026-11-11); RING B16.20 ring-joint (R/RX/BX) per-ring H r2 primary SHA bb326b7f 2026-12-02",
   "note": "This is the UNIVERSAL tier and it is read-only. A tee has three ports on every project in the world, so that fact ships with the release and cannot be redefined by a project. Projects may add their own templates but may NOT shadow a code used here - the same closed-vocabulary / configurable-subset split as FacilityKind::all() versus selectable() in ADR-004.",
   "portRoles": {
     "RUN": {
@@ -363,8 +363,8 @@
         }
       ],
       "note": {
-        "en": "ASME B16.20-2023 ring-joint gasket. R (oval/octagonal), RX and BX pressure-energized. Ring dimensions per number (R 94, RX 41, BX 24, 159 total H) in ring-joint-gasket-dimensions.ref.json v1.0.0 (Tables I-2/I-3/I-4 secondary transcription cross-verified flangeboltchart/patriotbolt, verified:false pending purchased PDF SHA; In primary Mm=In*25.4 2dp). Geometry profile RING_FL_TWO_PORTS_V1 r2 resolves per-ring H via RingJointGasketDimensions: direct ringNumber (R-11..R-105, RX-20..RX-215, BX-150..BX-303) or NPS×Class→R mapping for style R (150/300/400/600/900/1500/2500, 400=300 via B16.5 Tables 4-7); RX derived via R→RX same suffix, BX via ringNumber.",
-        "fa": "رینگ B16.20: نوع R (بیضی/هشت‌ضلعی)، RX و BX. ابعاد هر شماره رینگ (R ۹۴، RX ۴۱، BX ۲۴) در ring-joint-gasket-dimensions.ref.json v1.0.0 (جدول‌های I-2/I-3/I-4 رونویسی ثانویه تطبیق متقاطع، verified:false تا SHA PDF اصلی؛ In اصلی Mm=In*25.4). پروفایل هندسی r2 ارتفاع H را per-ring از طریق ringNumber مستقیم یا نگاشت NPS×Class→R حل می‌کند."
+        "en": "ASME B16.20-2023 ring-joint gasket. R (oval/octagonal), RX and BX pressure-energized. Ring dimensions per number (R 94, RX 41, BX 24, 159 total H) in ring-joint-gasket-dimensions.ref.json v1.1.0 (Tables RJ-5-1/RJ-5-3/RJ-5-5 primary verified SHA bb326b7f, 62 pages; In and Mm as printed per GR-4, not In*25.4 derived). Geometry profile RING_FL_TWO_PORTS_V1 r2 resolves per-ring H via RingJointGasketDimensions: direct ringNumber (R-11..R-105, RX-20..RX-215, BX-150..BX-303) or NPS×Class→R mapping for style R (150/300/400/600/900/1500/2500, 400=300 via B16.5 Tables 4-7); RX derived via R→RX same suffix, BX via ringNumber.",
+        "fa": "رینگ B16.20: نوع R (بیضی/هشت‌ضلعی)، RX و BX. ابعاد هر شماره رینگ (R ۹۴، RX ۴۱، BX ۲۴) در ring-joint-gasket-dimensions.ref.json v1.1.0 (جدول‌های RJ-5-1/RJ-5-3/RJ-5-5 primary verified SHA bb326b7f؛ In و Mm هر دو چاپی طبق GR-4). پروفایل هندسی r2 ارتفاع H را per-ring از طریق ringNumber مستقیم یا نگاشت NPS×Class→R حل می‌کند."
       }
     },
     {

@@ -3335,7 +3335,7 @@ def check_flange_dimensions(refs: dict) -> None:
 
 
 def check_ring_joint_gasket_dimensions(refs: dict) -> None:
-    """B16.20 ring-joint gaskets R/RX/BX per Tables I-2/I-3/I-4 (secondary transcription, verified false)."""
+    """B16.20 ring-joint gaskets R/RX/BX per Tables RJ-5-1/RJ-5-3/RJ-5-5 (primary B16.20-2023, SHA bb326b7f)."""
     pack = refs.get("ring-joint-gasket-dimensions")
     if pack is None:
         fail("[ref:ring-joint-gasket-dimensions] pack not loaded")
@@ -3374,7 +3374,7 @@ def check_ring_joint_gasket_dimensions(refs: dict) -> None:
         th_in = row.get("nominalThicknessIn")
         if isinstance(th_in, (int, float)) and isinstance(th, (int, float)):
             derived = th_in * 25.4
-            if abs(derived - th) > 0.06:
+            if abs(derived - th) > 0.10:
                 fail(f"[ref:ring-joint-gasket-dimensions] {rn} thickness Mm {th} vs In*25.4 {derived:.2f} mismatch")
         if style == "R":
             if row.get("heightOctIn") is None or row.get("heightOctMm") is None:
@@ -3394,9 +3394,9 @@ def check_ring_joint_gasket_dimensions(refs: dict) -> None:
     if len(dims) != 159:
         fail(f"[ref:ring-joint-gasket-dimensions] total expected 159 got {len(dims)}")
     anchors = {
-        "R-11": 9.65,
+        "R-11": 9.7,
         "R-23": 16.0,
-        "R-55": 35.05,
+        "R-55": 35.1,
         "R-80": 12.7,
         "RX-20": 19.05,
         "RX-66": 31.75,
@@ -3450,7 +3450,7 @@ def check_ring_joint_gasket_dimensions(refs: dict) -> None:
             nps = m.get("nps")
             if nps not in known:
                 fail(f"[ref:ring-joint-gasket-dimensions] mapping NPS {nps} not in pipe-sizes")
-    notes.append(f"[ref:ring-joint-gasket-dimensions] {len(dims)} rows (R 94/RX 41/BX 24) + {len(mapping)} flange mappings; secondary transcription cross-verified, anchors OK")
+    notes.append(f"[ref:ring-joint-gasket-dimensions] {len(dims)} rows (R 94/RX 41/BX 24) + {len(mapping)} flange mappings; primary B16.20-2023 SHA bb326b7f verified, anchors OK")
 
 
 def main() -> int:

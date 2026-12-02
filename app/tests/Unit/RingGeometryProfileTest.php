@@ -80,10 +80,10 @@ final class RingGeometryProfileTest extends TestCase
         self::assertSame('R', $a['profile_parameters']['ring_profile']);
 
         $b = RingGeometryProfile::resolve('1/2', 'R', $dims, null, 'R-11');
-        self::assertSame(9.65, $b['profile_parameters']['nominal_thickness_mm']);
+        self::assertSame(9.7, $b['profile_parameters']['nominal_thickness_mm']);
 
         $c = RingGeometryProfile::resolve('10', 'R', $dims, null, 'R-55');
-        self::assertSame(35.05, $c['profile_parameters']['nominal_thickness_mm']);
+        self::assertSame(35.1, $c['profile_parameters']['nominal_thickness_mm']);
 
         // Normalize without hyphen / lower case
         $d = RingGeometryProfile::resolve('10', 'R', $dims, null, 'r55');
@@ -100,10 +100,10 @@ final class RingGeometryProfileTest extends TestCase
         self::assertSame('R-23', $p['profile_parameters']['ring_number']);
         self::assertSame(16.0, $p['profile_parameters']['nominal_thickness_mm']);
 
-        // 1/2in Class 300 -> R-11 (0.38in / 9.65mm)
+        // 1/2in Class 300 -> R-11 (0.38in / 9.7mm)
         $q = RingGeometryProfile::resolve('1/2', 'R', $dims, 300);
         self::assertSame('R-11', $q['profile_parameters']['ring_number']);
-        self::assertSame(9.65, $q['profile_parameters']['nominal_thickness_mm']);
+        self::assertSame(9.7, $q['profile_parameters']['nominal_thickness_mm']);
 
         // Class 400 must mirror 300 per pack convention
         $r = RingGeometryProfile::resolve('2', 'R', $dims, 400);
