@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\AuthorizationPipeline;
 use App\Support\LineReleaseState;
 use App\Support\Reference\FittingDimensions;
+use App\Support\Reference\FlangeBolting;
 use App\Support\Reference\FlangeDimensions;
 use App\Support\Reference\ForgedFittingDimensions;
 use App\Support\Reference\ForgedFittingElbowDimensions;
@@ -37,6 +38,7 @@ final class ComponentPoseService
         private readonly ValveDimensions $valveDimensions,
         private readonly FlangeDimensions $flangeDimensions,
         private readonly RingJointGasketDimensions $ringJointGasketDimensions,
+        private readonly FlangeBolting $flangeBolting,
         private readonly PipeReference $pipeReference,
         private readonly TenantContext $tenant,
         private readonly AuthorizationPipeline $authz,
@@ -389,6 +391,7 @@ final class ComponentPoseService
             'fitting_qualifier' => $component->fitting_qualifier,
             'fitting_standard' => $component->fitting_standard,
             'fitting_class_designation' => $component->fitting_class_designation,
+            'bolting_specification' => is_array($component->bolting_specification) ? $component->bolting_specification : null,
             'nominal_size' => $component->nominal_size,
             'schedule' => $component->schedule,
             'length_mm' => $component->length_mm === null ? null : (float) $component->length_mm,
@@ -495,6 +498,8 @@ final class ComponentPoseService
             'FLANGE',
             'GASKET',
             'RING',
+            'BOLT',
+            'NUT',
             'BLIND',
             'SPECTACLE_BLIND',
         ], true);
@@ -536,6 +541,8 @@ final class ComponentPoseService
             'FLANGE' => $this->resolveFlangeGeometryProfile($component),
             'GASKET' => $this->resolveGasketGeometryProfile($component),
             'RING' => $this->resolveRingGeometryProfile($component),
+            'BOLT' => BoltGeometryProfile::resolveForComponent($component, $this->flangeBolting, $inputGeometry),
+            'NUT' => NutGeometryProfile::resolveForComponent($component, $this->flangeBolting, $inputGeometry),
             'BLIND' => $this->resolveBlindGeometryProfile($component),
             'SPECTACLE_BLIND' => $this->resolveSpectacleBlindGeometryProfile($component),
             default => throw new InvalidArgumentException('No sourced component geometry profile is defined.'),
@@ -835,6 +842,15 @@ final class ComponentPoseService
             'seq' => (int) $port->seq,
             'role' => (string) $port->role,
         ])->all();
+
+        if (in_array($component->template_code, ['BOLT', 'NUT'], true)) {
+            $spec = is_array($component->bolting_specification) ? $component->bolting_specification : [];
+            $style = $spec['fastener_style'] ?? $component->fitting_qualifier;
+            return $actual === []
+                && $component->fitting_standard === null
+                && $component->fitting_class_designation === null
+                && ($component->template_code !== 'BOLT' || $style === null || in_array(strtoupper((string) $style), ['STUD', 'MACHINE'], true));
+        }
 
         if ($component->template_code === 'CAP') {
             return $actual === [['seq' => 1, 'role' => 'RUN']]

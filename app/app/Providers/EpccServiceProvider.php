@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\FlangeBoltingReconciliationService;
 use App\Services\PdfRenderer;
 use App\Services\StandardsPackRepository;
 use App\Support\Reference\FittingDimensions;
+use App\Support\Reference\FlangeBolting;
 use App\Support\Reference\FlangeDimensions;
 use App\Support\Reference\FlangeRatingReference;
 use App\Support\Reference\ForgedFittingDimensions;
@@ -128,6 +130,16 @@ final class EpccServiceProvider extends ServiceProvider
                 $this->app->make(PipeReference::class),
             ),
         );
+
+        // ASME B16.5/B16.47 flange drilling and per-joint bolting floors.
+        $this->app->singleton(
+            FlangeBolting::class,
+            fn (): FlangeBolting => new FlangeBolting(
+                (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
+                $this->app->make(PipeReference::class),
+            ),
+        );
+        $this->app->singleton(FlangeBoltingReconciliationService::class);
 
         // ASME B16.5-2025 flange pressure-temperature ratings (P-24
         // continuation): the FLANGE_TYPE publish gate resolves every flange

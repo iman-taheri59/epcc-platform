@@ -15,6 +15,7 @@ use App\Models\ProjectPoseToleranceRule;
 use App\Services\BranchPadService;
 use App\Services\ComponentPoseService;
 use App\Services\ComponentService;
+use App\Services\FlangeBoltingReconciliationService;
 use App\Services\JointGeometryDiagnosticRevisionService;
 use App\Services\JointPortGeometryDiagnosticService;
 use App\Services\JointService;
@@ -33,6 +34,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 /**
  * The modelling screen for one line (ADR-006 phase 2, ADR-009 §2.3).
@@ -51,6 +53,7 @@ final class ComponentController extends Controller
     public function __construct(
         private readonly ComponentService $components,
         private readonly ComponentPoseService $poses,
+        private readonly FlangeBoltingReconciliationService $boltingReconciliation,
         private readonly ProjectModelFrameService $modelFrames,
         private readonly JointPortGeometryDiagnosticService $jointGeometry,
         private readonly JointGeometryDiagnosticRevisionService $jointGeometrySnapshots,
@@ -513,6 +516,14 @@ final class ComponentController extends Controller
             'fitting_standard' => ['nullable', 'in:B16.9,B16.11'],
             'fitting_class_designation' => ['nullable', 'in:2000,3000,6000,9000'],
             'fitting_end_type' => ['nullable', 'in:BW,SW,SC'],
+            'standard_code' => ['nullable', 'in:B16.5,B16.47,B16.47A,B16.47B'],
+            'series' => ['nullable', 'in:A,B'],
+            'standard_series' => ['nullable', 'in:A,B'],
+            'fitting_series' => ['nullable', 'in:A,B'],
+            'pressure_class' => ['nullable', 'in:75,150,300,400,600,900,1500,2500'],
+            'fastener_style' => ['nullable', 'in:STUD,MACHINE'],
+            'bolt_style_for_nuts' => ['nullable', 'in:STUD,MACHINE'],
+            'fastener_facing' => ['nullable', 'in:RF,RJ,RTJ,MFM,TG'],
             'nominal_size' => ['nullable', 'string', 'max:16'],
             'branch_size' => ['nullable', 'string', 'max:16'],
             'small_size' => ['nullable', 'string', 'max:16'],
@@ -534,6 +545,68 @@ final class ComponentController extends Controller
         }
 
         return redirect($this->backTo($projectCode, $lineId, $lang, $request));
+    }
+
+    /**
+     * Reconcile a user-entered flange bolt/nut take-off against the reference
+     * floor. The result is transient; this does not infer joint count, save an
+     * MTO line, or turn the unverified length floor into an engineering approval.
+     */
+    public function reconcileBolting(Request $request, string $projectCode, string $lineId): RedirectResponse
+    {
+        $lang = $this->lang($request);
+        $user = $request->user();
+        $project = $this->resolveProject($user, $projectCode);
+        $data = $request->validate([
+            'nps' => ['required', 'string', 'max:16'],
+            'pressure_class' => ['required', 'integer', 'in:75,150,300,400,600,900,1500,2500'],
+            'standard_code' => ['nullable', 'in:B16.5,B16.47'],
+            'series' => ['nullable', 'in:A,B', 'required_if:standard_code,B16.47'],
+            'fastener_facing' => ['required', 'in:RF,RJ,RTJ,MFM,TG'],
+            'fastener_style' => ['required', 'in:STUD,MACHINE'],
+            'joint_count' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'ordered_bolt_quantity' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
+            'ordered_nut_quantity' => ['nullable', 'integer', 'min:0', 'max:2147483647'],
+            'allowance_percent' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'ordered_bolt_diameter_in' => ['nullable', 'string', 'max:16'],
+            'ordered_bolt_length_mm' => ['nullable', 'numeric', 'min:0.001', 'max:100000000'],
+        ]);
+
+        $this->tenant->runAs($user->company_id, function () use ($lineId, $project): void {
+            $line = PipingLine::query()->findOrFail($lineId);
+            abort_if($line->project_id !== $project->id, 404);
+        }, $project->id);
+
+        try {
+            $reconciliation = $this->boltingReconciliation->reconcile(
+                nps: (string) $data['nps'],
+                pressureClass: (int) $data['pressure_class'],
+                jointCount: (int) $data['joint_count'],
+                orderedBoltQuantity: isset($data['ordered_bolt_quantity'])
+                    ? (int) $data['ordered_bolt_quantity']
+                    : null,
+                orderedNutQuantity: isset($data['ordered_nut_quantity'])
+                    ? (int) $data['ordered_nut_quantity']
+                    : null,
+                allowancePercent: (float) $data['allowance_percent'],
+                standard: $data['standard_code'] ?? null,
+                series: $data['series'] ?? null,
+                facing: $data['fastener_facing'],
+                fastenerStyle: $data['fastener_style'],
+                orderedBoltDiameterIn: $data['ordered_bolt_diameter_in'] ?? null,
+                orderedBoltLengthMm: isset($data['ordered_bolt_length_mm'])
+                    ? (float) $data['ordered_bolt_length_mm']
+                    : null,
+            );
+        } catch (InvalidArgumentException $exception) {
+            throw ValidationException::withMessages([
+                'joint_count' => $exception->getMessage(),
+            ]);
+        }
+
+        return redirect($this->backTo($projectCode, $lineId, $lang, $request))
+            ->withInput($data)
+            ->with('bolting_reconciliation', $reconciliation);
     }
 
     /** Submit a review request, not an engineering approval or TQ/NCR issue. */

@@ -361,6 +361,7 @@
             <select name="template_code" required
                     style="flex:1 1 60%;min-width:0;padding:5px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
               @foreach($templates as $tpl)
+                @continue((int) ($tpl['ports'] ?? 0) === 0)
                 <option value="{{ $tpl['code'] }}">{{ $tpl['name'][$lang] ?? $tpl['name']['en'] }} ({{ $num($tpl['ports']) }})</option>
               @endforeach
             </select>
@@ -631,6 +632,20 @@
             @elseif($c->fitting_qualifier)
               · {{ $c->fitting_standard === 'B16.9' ? 'B16.9-2018 · ' : '' }}{{ $c->fitting_qualifier }}
             @endif
+            @if(in_array($c->template_code, ['BOLT', 'NUT'], true))
+              @php
+                $boltingSpec = is_array($c->bolting_specification) ? $c->bolting_specification : [];
+                $autoStandard = $c->nominal_size_decimal !== null && (float) $c->nominal_size_decimal <= 24.0
+                    ? 'AUTO (B16.5 ≤ NPS 24)'
+                    : 'B16.47 series required';
+                $boltStyle = $boltingSpec['fastener_style'] ?? null;
+              @endphp
+              · {{ $boltingSpec['standard_code'] ?? $autoStandard }}
+              @if(!empty($boltingSpec['series'])) Series {{ $boltingSpec['series'] }} @endif
+              · Class {{ $boltingSpec['pressure_class'] ?? '—' }}
+              · {{ $c->template_code === 'NUT' ? 'paired with ' : '' }}{{ $boltStyle ?? 'STYLE REQUIRED' }}
+              · {{ $boltingSpec['facing'] ?? 'RF' }}
+            @endif
           </div>
         </td>
         <td class="mono">@if($c->nominal_size)<bdi>{{ $num($c->nominal_size) }}"</bdi>@else—@endif</td>
@@ -794,6 +809,158 @@
     @endforelse
     </tbody>
   </table>
+
+  {{-- ------------------------------------------------ bolting reconciliation -- --}}
+  <section style="margin-top:22px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);">
+    <h2 style="margin:0 0 5px;font-size:15px;">{{ $fa ? 'تطبیق تعداد پیچ و مهره فلنج' : 'Flange bolting take-off reconciliation' }}</h2>
+    <p style="color:var(--muted);font-size:11.5px;line-height:1.7;margin:0 0 10px;">
+      {{ $fa ? 'تعداد اتصال‌ها را صریح وارد کنید؛ سیستم آن را از تعداد فلنج‌ها حدس نمی‌زند. هر اتصال شامل دو فلنج و یک مجموعه پیچ است. این بررسی فقط کف مرجع و اضافه‌تعداد را تطبیق می‌دهد؛ MTO تولید نمی‌کند و طول مرجعِ تأییدنشده تأیید مهندسی نیست.' : 'State the joint count explicitly; it is never inferred from flange count. One joint means two flanges and one bolt set. This checks reference floors and allowance only: it does not generate MTO lines, and the unverified length floor is not engineering approval.' }}
+    </p>
+
+    @if(session()->has('bolting_reconciliation'))
+      @php
+        $boltingResult = session('bolting_reconciliation');
+        $boltingResultStatus = $boltingResult['status'] ?? 'UNKNOWN';
+        $boltingResultColor = $boltingResultStatus === 'ADEQUATE_WITH_ALLOWANCE'
+            ? '#86efac'
+            : (in_array($boltingResultStatus, ['UNAVAILABLE', 'BELOW_REFERENCE_FLOOR'], true) ? '#fca5a5' : '#fcd34d');
+        $boltingFloor = is_array($boltingResult['floor'] ?? null) ? $boltingResult['floor'] : null;
+        $boltingAssessment = is_array($boltingResult['assessment'] ?? null) ? $boltingResult['assessment'] : [];
+        $boltingAllowance = is_array($boltingResult['allowance'] ?? null) ? $boltingResult['allowance'] : [];
+      @endphp
+      <div role="status" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:rgba(15,23,42,.28);font-size:11px;line-height:1.75;">
+        <strong style="color:{{ $boltingResultColor }};">{{ $fa ? 'وضعیت' : 'Status' }}: {{ $boltingResultStatus }}</strong>
+        · {{ $fa ? 'تعداد اتصال صریح' : 'explicit joints' }}: <bdi>{{ $num($boltingResult['joint_count'] ?? '—') }}</bdi>
+        @if($boltingFloor)
+          <div>
+            <bdi>{{ $boltingFloor['standard'] ?? '—' }}{{ !empty($boltingFloor['series']) ? ' Series '.$boltingFloor['series'] : '' }} · Class {{ $boltingFloor['resolved_class'] ?? '—' }} · NPS {{ $boltingFloor['nps'] ?? '—' }} · {{ $boltingFloor['facing'] ?? '—' }} · {{ $boltingFloor['fastener_style'] ?? '—' }}</bdi>
+          </div>
+          <div>
+            {{ $fa ? 'کف هر اتصال' : 'Per-joint floor' }}:
+            <bdi>{{ $num($boltingFloor['bolts_per_joint'] ?? '—') }} bolts × Ø{{ $boltingFloor['bolt_diameter_in'] ?? '—' }} in</bdi>
+            · <bdi>{{ $num($boltingFloor['nuts_per_joint'] ?? '—') }} nuts</bdi>
+            · {{ $fa ? 'الزام مهره در هر پیچ' : 'nuts per bolt' }}: <bdi>{{ $num($boltingFloor['nuts_per_bolt'] ?? '—') }}</bdi>
+          </div>
+          <div>
+            {{ $fa ? 'مجموع کف پیچ‌ها' : 'Aggregate bolt floor' }}: <bdi>{{ $num($boltingAssessment['bolts']['floor'] ?? '—') }}</bdi>
+            · {{ $fa ? 'با اضافه‌تعداد' : 'with allowance' }}: <bdi>{{ $num($boltingAssessment['bolts']['required_with_allowance'] ?? '—') }}</bdi>
+            · {{ $fa ? 'سفارش' : 'ordered' }}: <bdi>{{ $num($boltingAssessment['bolts']['ordered'] ?? '—') }}</bdi>
+          </div>
+          <div>
+            {{ $fa ? 'مجموع کف مهره‌ها' : 'Aggregate nut floor' }}: <bdi>{{ $num($boltingAssessment['nuts']['floor'] ?? '—') }}</bdi>
+            · {{ $fa ? 'با اضافه‌تعداد' : 'with allowance' }}: <bdi>{{ $num($boltingAssessment['nuts']['required_with_allowance'] ?? '—') }}</bdi>
+            · {{ $fa ? 'سفارش' : 'ordered' }}: <bdi>{{ $num($boltingAssessment['nuts']['ordered'] ?? '—') }}</bdi>
+            · {{ $fa ? 'اضافه‌تعداد' : 'allowance' }}: <bdi>{{ $num($boltingAllowance['percent'] ?? 0) }}%</bdi>
+          </div>
+          <div>
+            {{ $fa ? 'قطر' : 'Diameter' }}: <bdi>{{ $boltingAssessment['diameter']['status'] ?? '—' }}</bdi>
+            · {{ $fa ? 'طول' : 'Length' }}: <bdi>{{ $boltingAssessment['length']['status'] ?? '—' }}</bdi>
+            · {{ $fa ? 'حداقل غربالگری طول' : 'unverified length screening floor' }}: <bdi>{{ $num($boltingFloor['minimum_bolt_length_mm'] ?? '—') }} mm</bdi>
+          </div>
+          <small style="color:var(--muted);">
+            {{ $fa ? 'ردیف مرجع' : 'Reference row' }}: <bdi>{{ $boltingFloor['source_row'] ?? '—' }}</bdi>
+            @if(!empty($boltingFloor['source_read_on'])) · {{ $fa ? 'تاریخ ثبت' : 'read on' }}: <bdi>{{ $boltingFloor['source_read_on'] }}</bdi> @endif
+            · {{ $boltingFloor['source_row_verified'] ? ($fa ? 'ردیف بررسی شده' : 'row verified') : ($fa ? 'ردیف بررسی نشده' : 'row not verified') }}
+            · {{ $fa ? 'کف طول مهندسی‌تأیید نیست' : 'length floor not engineering-verified' }}
+          </small>
+        @endif
+        @if(!empty($boltingResult['findings']))
+          <ul style="margin:5px 0 0;padding-inline-start:20px;color:var(--muted);">
+            @foreach($boltingResult['findings'] as $boltingFinding)
+              <li><bdi>{{ str_replace('_', ' ', $boltingFinding) }}</bdi></li>
+            @endforeach
+          </ul>
+        @endif
+      </div>
+    @endif
+
+    <form method="POST" action="{{ route('piping.model.bolting-reconciliation', ['projectCode' => $project->code, 'lineId' => $line->id]) }}?{{ http_build_query($q) }}"
+          style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;align-items:end;">
+      @csrf
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'سایز اسمی' : 'Nominal size' }}
+        <select name="nps" required style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+          <option value="">—</option>
+          @foreach($sizes as $s)
+            <option value="{{ $s }}" @selected(old('nps', $line->nominal_size) === $s)>{{ $inch($s) }}</option>
+          @endforeach
+        </select>
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'کلاس فشار فلنج' : 'Flange pressure class' }}
+        <select name="pressure_class" required style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+          <option value="">—</option>
+          @foreach([75,150,300,400,600,900,1500,2500] as $pressureClass)
+            <option value="{{ $pressureClass }}" @selected((string) old('pressure_class') === (string) $pressureClass)>{{ $pressureClass }}#</option>
+          @endforeach
+        </select>
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'استاندارد' : 'Standard' }}
+        <select name="standard_code" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+          <option value="">{{ $fa ? 'خودکار ≤ NPS 24؛ سری برای B16.47' : 'Auto ≤ NPS 24; choose series for B16.47' }}</option>
+          <option value="B16.5" @selected(old('standard_code') === 'B16.5')>ASME B16.5</option>
+          <option value="B16.47" @selected(old('standard_code') === 'B16.47')>ASME B16.47</option>
+        </select>
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'سری B16.47 (الزامی برای فلنج بزرگ)' : 'B16.47 series (required for large flanges)' }}
+        <select name="series" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+          <option value="">—</option>
+          <option value="A" @selected(old('series') === 'A')>Series A</option>
+          <option value="B" @selected(old('series') === 'B')>Series B</option>
+        </select>
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'رویه فلنج' : 'Flange facing' }}
+        <select name="fastener_facing" required style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+          <option value="RF" @selected(old('fastener_facing', 'RF') === 'RF')>RF</option>
+          <option value="RJ" @selected(old('fastener_facing') === 'RJ')>RJ / RTJ</option>
+          <option value="MFM" @selected(old('fastener_facing') === 'MFM')>MFM</option>
+          <option value="TG" @selected(old('fastener_facing') === 'TG')>TG</option>
+        </select>
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'سبک پیچ' : 'Fastener style' }}
+        <select name="fastener_style" required style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+          <option value="STUD" @selected(old('fastener_style', 'STUD') === 'STUD')>STUD · 2 nuts/bolt</option>
+          <option value="MACHINE" @selected(old('fastener_style') === 'MACHINE')>MACHINE · 1 nut/bolt</option>
+        </select>
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'تعداد اتصال‌ها (صریح)' : 'Explicit joint count' }}
+        <input name="joint_count" type="number" required min="1" max="1000000" step="1" value="{{ old('joint_count') }}" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'تعداد پیچ سفارش‌شده' : 'Ordered bolts' }}
+        <input name="ordered_bolt_quantity" type="number" min="0" step="1" value="{{ old('ordered_bolt_quantity') }}" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'تعداد مهره سفارش‌شده' : 'Ordered nuts' }}
+        <input name="ordered_nut_quantity" type="number" min="0" step="1" value="{{ old('ordered_nut_quantity') }}" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'اضافه‌تعداد (%)' : 'Allowance (%)' }}
+        <input name="allowance_percent" type="number" required min="0" max="1000" step="any" value="{{ old('allowance_percent', 0) }}" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'قطر سفارش‌شده (اینچ)' : 'Ordered bolt diameter (in)' }}
+        <input name="ordered_bolt_diameter_in" maxlength="16" placeholder="e.g. 5/8" value="{{ old('ordered_bolt_diameter_in') }}" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+      </label>
+      <label style="font-size:11px;color:var(--muted);">
+        {{ $fa ? 'طول سفارش‌شده (میلی‌متر)' : 'Ordered bolt length (mm)' }}
+        <input name="ordered_bolt_length_mm" type="number" min="0.001" max="100000000" step="any" value="{{ old('ordered_bolt_length_mm') }}" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+      </label>
+      <div style="grid-column:1/-1;">
+        <button type="submit" style="padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;cursor:pointer;">
+          {{ $fa ? 'تطبیق کف مرجع' : 'Reconcile against reference floor' }}
+        </button>
+        <small style="display:block;margin-top:5px;color:var(--muted);font-size:10px;line-height:1.6;">
+          {{ $fa ? 'طول STUD بر اساس LEP و طول MACHINE از زیر سر اندازه‌گیری می‌شود؛ کف طول بسته مرجع تأیید مهندسی نشده است.' : 'STUD length uses LEP; MACHINE length is under-head. The pack length floor is not engineering-verified.' }}
+        </small>
+      </div>
+    </form>
+  </section>
 
   {{-- S2: per-family pose tolerance rules (ADR-061 §5) — safe Blade: no "/" inside {{ }} and no in_array --}}
   <div style="margin-top:24px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);">
@@ -1254,7 +1421,7 @@
     <h2 style="margin:0 0 4px;font-size:15px;">{{ $L('add') }}</h2>
     <p style="color:var(--muted);font-size:12px;margin:0 0 12px;line-height:1.7;">{{ $L('portsnote') }}</p>
 
-    <form method="POST" action="/projects/{{ $project->code }}/piping/{{ $line->id }}/model?{{ http_build_query($q) }}"
+    <form id="component-place-form" method="POST" action="/projects/{{ $project->code }}/piping/{{ $line->id }}/model?{{ http_build_query($q) }}"
           style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;">
       @csrf
 
@@ -1270,7 +1437,7 @@
         </select>
       </label>
 
-      <label style="font-size:12px;color:var(--muted);">
+      <label data-fitting-spec-field style="font-size:12px;color:var(--muted);">
         {{ $L('elbowStandard') }}
         <select name="fitting_standard"
                 style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;">
@@ -1281,7 +1448,7 @@
         <small style="display:block;margin-top:3px;line-height:1.5;">{{ $L('elbowStandardHelp') }}</small>
       </label>
 
-      <label style="font-size:12px;color:var(--muted);">
+      <label data-fitting-spec-field style="font-size:12px;color:var(--muted);">
         {{ $L('elbowQualifier') }}
         <select name="fitting_qualifier"
                 style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;">
@@ -1298,7 +1465,7 @@
         <small style="display:block;margin-top:3px;line-height:1.5;">{{ $L('elbowQualifierHelp') }}</small>
       </label>
 
-      <label style="font-size:12px;color:var(--muted);">
+      <label data-fitting-spec-field style="font-size:12px;color:var(--muted);">
         {{ $L('elbowClass') }}
         <select name="fitting_class_designation"
                 style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;">
@@ -1310,7 +1477,7 @@
         <small style="display:block;margin-top:3px;line-height:1.5;">{{ $L('elbowClassHelp') }}</small>
       </label>
 
-      <label style="font-size:12px;color:var(--muted);">
+      <label data-fitting-spec-field style="font-size:12px;color:var(--muted);">
         {{ $L('elbowEndType') }}
         <select name="fitting_end_type"
                 style="width:100%;margin-top:4px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;">
@@ -1321,6 +1488,64 @@
         </select>
         <small style="display:block;margin-top:3px;line-height:1.5;">{{ $L('elbowEndTypeHelp') }}</small>
       </label>
+
+      <div data-bolting-fields hidden style="grid-column:1/-1;padding:10px;border:1px solid var(--line);border-radius:8px;background:rgba(15,23,42,.25);">
+        <strong style="font-size:12px;">{{ $fa ? 'مشخصات پیچ و مهره' : 'Bolting specification' }}</strong>
+        <p style="color:var(--muted);font-size:10px;line-height:1.6;margin:4px 0 8px;">
+          {{ $fa ? 'برای B16.47 سری A یا B را صریح انتخاب کنید. طول مرجع فقط کف غربالگریِ تأییدنشده است. هندسه مهره نمادین می‌ماند تا ابعاد استاندارد مهره منبع‌دهی شود.' : 'For B16.47, explicitly select Series A or B. Reference lengths are unverified screening floors only. Nut geometry remains symbolic until sourced nut-standard dimensions are added.' }}
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;align-items:end;">
+          <label data-bolting-field="ANY" style="font-size:11px;color:var(--muted);">
+            {{ $fa ? 'استاندارد پیچ' : 'Bolting standard' }}
+            <select name="standard_code" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+              <option value="">{{ $fa ? 'انتخاب خودکار فقط برای NPS ≤ 24' : 'Auto only for NPS ≤ 24' }}</option>
+              <option value="B16.5" @selected(old('standard_code') === 'B16.5')>ASME B16.5</option>
+              <option value="B16.47" @selected(old('standard_code') === 'B16.47')>ASME B16.47</option>
+            </select>
+          </label>
+          <label data-series-field data-bolting-field="ANY" style="font-size:11px;color:var(--muted);">
+            {{ $fa ? 'سری B16.47 (الزامی)' : 'B16.47 series (required)' }}
+            <select name="series" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+              <option value="">—</option>
+              <option value="A" @selected(old('series') === 'A')>Series A</option>
+              <option value="B" @selected(old('series') === 'B')>Series B</option>
+            </select>
+          </label>
+          <label data-bolting-field="ANY" style="font-size:11px;color:var(--muted);">
+            {{ $fa ? 'کلاس فشار' : 'Pressure class' }}
+            <select name="pressure_class" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+              <option value="">—</option>
+              @foreach([75,150,300,400,600,900,1500,2500] as $pressureClass)
+                <option value="{{ $pressureClass }}" @selected((string) old('pressure_class') === (string) $pressureClass)>{{ $pressureClass }}#</option>
+              @endforeach
+            </select>
+          </label>
+          <label data-bolting-field="BOLT" style="font-size:11px;color:var(--muted);">
+            {{ $fa ? 'سبک پیچ' : 'Fastener style' }}
+            <select name="fastener_style" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+              <option value="STUD" @selected(old('fastener_style', 'STUD') === 'STUD')>STUD · 2 nuts / bolt</option>
+              <option value="MACHINE" @selected(old('fastener_style') === 'MACHINE')>MACHINE · 1 nut / bolt</option>
+            </select>
+          </label>
+          <label data-bolting-field="NUT" style="font-size:11px;color:var(--muted);">
+            {{ $fa ? 'سبک پیچِ جفت‌شده با مهره' : 'Paired bolt style for nuts' }}
+            <select name="bolt_style_for_nuts" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+              <option value="">{{ $fa ? 'الزامی برای محاسبه تعداد' : 'Required for quantity floor' }}</option>
+              <option value="STUD" @selected(old('bolt_style_for_nuts') === 'STUD')>STUD · 2 nuts / bolt</option>
+              <option value="MACHINE" @selected(old('bolt_style_for_nuts') === 'MACHINE')>MACHINE · 1 nut / bolt</option>
+            </select>
+          </label>
+          <label data-bolting-field="ANY" style="font-size:11px;color:var(--muted);">
+            {{ $fa ? 'رویه اتصال فلنج' : 'Flange facing' }}
+            <select name="fastener_facing" style="width:100%;margin-top:3px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;font-size:12px;">
+              <option value="RF" @selected(old('fastener_facing', 'RF') === 'RF')>RF</option>
+              <option value="RJ" @selected(old('fastener_facing') === 'RJ')>RJ / RTJ</option>
+              <option value="MFM" @selected(old('fastener_facing') === 'MFM')>MFM</option>
+              <option value="TG" @selected(old('fastener_facing') === 'TG')>TG</option>
+            </select>
+          </label>
+        </div>
+      </div>
 
       <label style="font-size:12px;color:var(--muted);">
         {{ $L('size') }}
@@ -1368,6 +1593,43 @@
     </form>
   </div>
   @endif
+
+  <script>
+  (() => {
+    const form = document.getElementById('component-place-form');
+    if (!form) return;
+    const template = form.querySelector('[name="template_code"]');
+    const boltingPanel = form.querySelector('[data-bolting-fields]');
+    const fittingLabels = form.querySelectorAll('[data-fitting-spec-field]');
+    const standard = form.querySelector('[name="standard_code"]');
+    const seriesLabel = form.querySelector('[data-series-field]');
+    const update = () => {
+      const isBolting = ['BOLT', 'NUT'].includes(template?.value);
+      if (boltingPanel) boltingPanel.hidden = !isBolting;
+      fittingLabels.forEach((label) => {
+        label.hidden = isBolting;
+        label.querySelectorAll('input,select,textarea').forEach((control) => { control.disabled = isBolting; });
+      });
+      if (boltingPanel) {
+        boltingPanel.querySelectorAll('input,select,textarea').forEach((control) => { control.disabled = !isBolting; });
+        boltingPanel.querySelectorAll('[data-bolting-field]').forEach((label) => {
+          const requiredTemplate = label.dataset.boltingField;
+          const visible = isBolting && (requiredTemplate === 'ANY' || requiredTemplate === template.value);
+          label.hidden = !visible;
+          label.querySelectorAll('input,select,textarea').forEach((control) => { control.disabled = !visible; });
+        });
+      }
+      const seriesVisible = isBolting && standard?.value === 'B16.47';
+      if (seriesLabel) {
+        seriesLabel.hidden = !seriesVisible;
+        seriesLabel.querySelectorAll('input,select').forEach((control) => { control.disabled = !seriesVisible; });
+      }
+    };
+    template?.addEventListener('change', update);
+    standard?.addEventListener('change', update);
+    update();
+  })();
+  </script>
 
   <div class="foot">
     {{ $fa

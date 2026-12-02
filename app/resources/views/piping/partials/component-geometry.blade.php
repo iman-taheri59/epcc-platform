@@ -13,7 +13,7 @@
     $triangleFormOpen = $inputMode === 'DIMENSIONED_TRIANGLE';
 @endphp
 
-@if(! in_array($component->template_code, ['PIPE', 'NIPPLE', 'ELBOW', 'CAP', 'TEE', 'REDUCER', 'STUB_END'], true))
+@if(! in_array($component->template_code, ['PIPE', 'NIPPLE', 'ELBOW', 'CAP', 'TEE', 'REDUCER', 'STUB_END', 'BOLT', 'NUT'], true))
   <div style="color:var(--muted);font-size:10px;line-height:1.6;">{{ $L('geometryUnsupported') }}</div>
 @else
   <div style="font-size:11px;line-height:1.6;">
@@ -56,6 +56,18 @@
     @if($component->template_code === 'STUB_END' && isset($profileParameters['pattern_length_F_mm']))
       <div style="margin-bottom:4px;color:var(--muted);font-size:10px;">
         <bdi>B16.9-2018 · {{ $profileParameters['source_table'] ?? 'Table 6.1-9' }} · F ({{ $profileParameters['fitting_qualifier'] ?? '—' }}) = {{ $formatMm($profileParameters['pattern_length_F_mm']) }} mm · G (lap dia) = {{ $formatMm($profileParameters['lap_G_mm'] ?? 0) }} mm · R (fillet) = {{ $formatMm($profileParameters['fillet_R_mm'] ?? 0) }} mm · barrel Max/Min = {{ $formatMm($profileParameters['barrel_od_max_mm'] ?? 0) }}/{{ $formatMm($profileParameters['barrel_od_min_mm'] ?? 0) }} mm</bdi>
+      </div>
+    @endif
+    @if($component->template_code === 'BOLT' && isset($profileParameters['bolt_count_per_joint']))
+      <div style="margin-bottom:4px;color:var(--muted);font-size:10px;line-height:1.7;">
+        <bdi>{{ $profileParameters['resolved_standard_code'] ?? '—' }}{{ !empty($profileParameters['resolved_standard_series']) ? ' Series '.$profileParameters['resolved_standard_series'] : '' }} · Class {{ $profileParameters['resolved_pressure_class'] ?? '—' }} · {{ $profileParameters['fastener_style'] ?? '—' }} · {{ $profileParameters['bolt_count_per_joint'] }} bolts/joint · Ø{{ $profileParameters['bolt_diameter_in'] ?? '—' }} in · nominal envelope {{ $formatMm($profileParameters['nominal_cylinder_diameter_mm'] ?? 0) }} × {{ $formatMm($profileParameters['nominal_length_mm'] ?? 0) }} mm</bdi>
+        <div>{{ $profileParameters['length_measurement_basis'] ?? '—' }} · {{ $profileParameters['length_basis_status'] ?? '—' }}</div>
+      </div>
+    @endif
+    @if($component->template_code === 'NUT' && isset($profileParameters['nuts_per_joint']))
+      <div style="margin-bottom:4px;color:var(--muted);font-size:10px;line-height:1.7;">
+        <bdi>{{ $profileParameters['resolved_standard_code'] ?? '—' }}{{ !empty($profileParameters['resolved_standard_series']) ? ' Series '.$profileParameters['resolved_standard_series'] : '' }} · Class {{ $profileParameters['resolved_pressure_class'] ?? '—' }} · {{ $profileParameters['bolt_style_for_nuts'] ?? '—' }} · {{ $profileParameters['nuts_per_joint'] }} nuts/joint · nominal bolt thread Ø{{ $profileParameters['bolt_diameter_in'] ?? '—' }} in</bdi>
+        <div style="color:#fcd34d;">{{ $profileParameters['nut_geometry_note'] ?? 'Nut solid dimensions are not sourced; this is a symbolic point only.' }}</div>
       </div>
     @endif
     <div>
