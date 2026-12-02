@@ -104,6 +104,7 @@ final class ComponentService
                 ->max('sequence') ?? 0) + 1;
 
             $size = $this->resolveSize($attributes['nominal_size'] ?? $line->nominal_size);
+            $boltingSpecification = $this->resolveBoltingSpecification($template, $attributes);
             $fittingSpecification = $this->resolveFittingSpecification($template, $attributes);
             if ($template['code'] === 'OLET') {
                 // OLET RUN attaches to body (FA); branch end type is per qualifier, not a global end_type.
@@ -136,6 +137,7 @@ final class ComponentService
                 'fitting_qualifier' => $fittingSpecification['qualifier'],
                 'fitting_standard' => $fittingSpecification['standard'],
                 'fitting_class_designation' => $fittingSpecification['classDesignation'],
+                'bolting_specification' => $boltingSpecification,
                 'sequence' => $sequence,
                 'nominal_size' => $size?->nps,
                 'nominal_size_decimal' => $size?->npsDecimal,
@@ -304,6 +306,13 @@ final class ComponentService
             // creating a second thing joined to the same end.
             throw ValidationException::withMessages([
                 'port_id' => __('epcc.component.port_already_connected', ['port' => $port->label()]),
+            ]);
+        }
+
+        $childTemplate = $this->template($templateCode);
+        if ((array) ($childTemplate['ports'] ?? []) === []) {
+            throw ValidationException::withMessages([
+                'template_code' => 'Portless items such as BOLT and NUT are standalone take-off components; they cannot be attached to a piping port.',
             ]);
         }
 
@@ -523,6 +532,166 @@ final class ComponentService
     }
 
     /**
+     * BOLT/NUT are deliberately represented by a separate, typed specification
+     * object rather than overloading fitting_qualifier or fitting_class fields.
+     * NUT's fastener_style is the paired bolt style, not a nut subtype.
+     *
+     * @param array<string,mixed> $template
+     * @param array<string,mixed> $attributes
+     * @return array<string,mixed>|null
+     */
+    private function resolveBoltingSpecification(array $template, array $attributes): ?array
+    {
+        $code = (string) ($template['code'] ?? '');
+        if (!in_array($code, ['BOLT', 'NUT'], true)) {
+            return null;
+        }
+
+        foreach (['fitting_end_type', 'end_type'] as $endField) {
+            $endValue = $attributes[$endField] ?? null;
+            if ($endValue !== null && trim((string) $endValue) !== '') {
+                throw ValidationException::withMessages([
+                    'fastener_facing' => 'Bolts and nuts use fastener_facing (RF, RJ, MFM or TG), not a pipe end type.',
+                ]);
+            }
+        }
+        if ($code === 'NUT' && isset($attributes['fitting_qualifier']) && trim((string) $attributes['fitting_qualifier']) !== '') {
+            throw ValidationException::withMessages([
+                'bolt_style_for_nuts' => 'A NUT has no fitting qualifier; declare its paired bolt style as bolt_style_for_nuts.',
+            ]);
+        }
+        if (isset($attributes['standard_code'], $attributes['fitting_standard'])
+            && strtoupper(trim((string) $attributes['standard_code'])) !== strtoupper(trim((string) $attributes['fitting_standard']))) {
+            throw ValidationException::withMessages([
+                'standard_code' => 'Declare one bolting standard; standard_code and fitting_standard disagree.',
+            ]);
+        }
+        if (isset($attributes['series'], $attributes['standard_series'])
+            && strtoupper(trim((string) $attributes['series'])) !== strtoupper(trim((string) $attributes['standard_series']))) {
+            throw ValidationException::withMessages([
+                'series' => 'Declare one B16.47 series; series and standard_series disagree.',
+            ]);
+        }
+        if (isset($attributes['fastener_style'], $attributes['fitting_qualifier'])
+            && strtoupper(trim((string) $attributes['fastener_style'])) !== strtoupper(trim((string) $attributes['fitting_qualifier']))) {
+            throw ValidationException::withMessages([
+                'fastener_style' => 'fastener_style and fitting_qualifier disagree.',
+            ]);
+        }
+
+        $classValue = $attributes['pressure_class'] ?? $attributes['fitting_class_designation'] ?? null;
+        if (isset($attributes['pressure_class'], $attributes['fitting_class_designation'])
+            && (string) $attributes['pressure_class'] !== (string) $attributes['fitting_class_designation']) {
+            throw ValidationException::withMessages([
+                'pressure_class' => 'Declare one pressure class; pressure_class and fitting_class_designation disagree.',
+            ]);
+        }
+        $class = null;
+        if ($classValue !== null && trim((string) $classValue) !== '') {
+            $classText = trim((string) $classValue);
+            if (preg_match('/^(75|150|300|400|600|900|1500|2500)$/D', $classText) !== 1) {
+                throw ValidationException::withMessages([
+                    'pressure_class' => 'Bolting pressure class must be 75, 150, 300, 400, 600, 900, 1500 or 2500.',
+                ]);
+            }
+            $class = (int) $classText;
+        }
+
+        $standardValue = $attributes['standard_code'] ?? $attributes['fitting_standard'] ?? null;
+        $seriesValue = $attributes['series'] ?? $attributes['standard_series'] ?? $attributes['fitting_series'] ?? null;
+        $standard = $standardValue === null || trim((string) $standardValue) === ''
+            ? null
+            : strtoupper(preg_replace('/[\s-]+/', '', trim((string) $standardValue)) ?? '');
+        $series = $seriesValue === null || trim((string) $seriesValue) === ''
+            ? null
+            : strtoupper(trim((string) $seriesValue));
+        if ($series !== null && preg_match('/^SERIES\s*([AB])$/D', $series, $m) === 1) {
+            $series = $m[1];
+        }
+        if ($standard === 'B16.47A') {
+            if ($series !== null && $series !== 'A') {
+                throw ValidationException::withMessages(['series' => 'B16.47A conflicts with the selected series.']);
+            }
+            $standard = 'B16.47';
+            $series = 'A';
+        } elseif ($standard === 'B16.47B') {
+            if ($series !== null && $series !== 'B') {
+                throw ValidationException::withMessages(['series' => 'B16.47B conflicts with the selected series.']);
+            }
+            $standard = 'B16.47';
+            $series = 'B';
+        }
+        if ($standard !== null && !in_array($standard, ['B16.5', 'B16.47'], true)) {
+            throw ValidationException::withMessages([
+                'standard_code' => 'Bolting standard must be B16.5 or B16.47 with an explicit Series A/B.',
+            ]);
+        }
+        if ($standard === 'B16.47' && $series === null) {
+            throw ValidationException::withMessages([
+                'series' => 'B16.47 Series A or Series B is required; the dimensional series is never guessed.',
+            ]);
+        }
+        if ($series !== null && !in_array($series, ['A', 'B'], true)) {
+            throw ValidationException::withMessages(['series' => 'B16.47 series must be A or B.']);
+        }
+        if ($standard === 'B16.5' && $series !== null) {
+            throw ValidationException::withMessages(['series' => 'B16.5 does not have a B16.47 series.']);
+        }
+        if ($standard === null && $series !== null) {
+            $standard = 'B16.47';
+        }
+
+        $styleValue = $code === 'BOLT'
+            ? ($attributes['fastener_style'] ?? $attributes['fitting_qualifier'] ?? 'STUD')
+            : ($attributes['bolt_style_for_nuts'] ?? $attributes['fastener_style'] ?? null);
+        $style = $styleValue === null || trim((string) $styleValue) === ''
+            ? null
+            : strtoupper(trim((string) $styleValue));
+        if ($style !== null && !in_array($style, ['STUD', 'MACHINE'], true)) {
+            $styleField = $code === 'BOLT' ? 'fastener_style' : 'bolt_style_for_nuts';
+            throw ValidationException::withMessages([
+                $styleField => 'Fastener style must be STUD or MACHINE.',
+            ]);
+        }
+        if ($code === 'BOLT' && $style === null) {
+            $style = 'STUD';
+        }
+
+        $facingValue = $attributes['fastener_facing'] ?? $attributes['facing'] ?? 'RF';
+        $facing = $facingValue === null || trim((string) $facingValue) === ''
+            ? 'RF'
+            : strtoupper(trim((string) $facingValue));
+        if ($facing === 'RTJ') {
+            $facing = 'RJ';
+        }
+        if (!in_array($facing, ['RF', 'RJ', 'MFM', 'TG'], true)) {
+            throw ValidationException::withMessages([
+                'fastener_facing' => 'Fastener facing must be RF, RJ, MFM or TG for the available length columns.',
+            ]);
+        }
+
+        if ($style === 'MACHINE') {
+            if ($standard !== null && $standard !== 'B16.5') {
+                throw ValidationException::withMessages(['fastener_style' => 'MACHINE bolts are covered only by B16.5.']);
+            }
+            if ($series !== null || ($class !== null && !in_array($class, [150, 300], true)) || $facing !== 'RF') {
+                throw ValidationException::withMessages([
+                    'fastener_style' => 'MACHINE bolts are covered only for B16.5 Class 150/300 raised-face joints.',
+                ]);
+            }
+            $standard ??= 'B16.5';
+        }
+
+        return [
+            'standard_code' => $standard,
+            'series' => $series,
+            'pressure_class' => $class,
+            'facing' => $facing,
+            'fastener_style' => $style,
+        ];
+    }
+
+    /**
      * Resolve the two deliberately separate elbow specification paths.
      * B16.9's existing LR qualifier remains sufficient for legacy BW elbows;
      * B16.11 requires an explicit standard, angle, dimensional class, and one
@@ -535,6 +704,9 @@ final class ComponentService
     private function resolveFittingSpecification(array $template, array $attributes): array
     {
         $templateCode = (string) ($template['code'] ?? '');
+        if (in_array($templateCode, ['BOLT', 'NUT'], true)) {
+            return ['standard' => null, 'qualifier' => null, 'classDesignation' => null, 'endType' => null];
+        }
         $rawQualifier = $attributes['fitting_qualifier'] ?? null;
         $qualifier = $rawQualifier === null ? '' : strtoupper(trim((string) $rawQualifier));
         $rawStandard = $attributes['fitting_standard'] ?? null;

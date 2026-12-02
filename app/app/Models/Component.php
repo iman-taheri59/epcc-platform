@@ -26,7 +26,7 @@ final class Component extends Model
 
     protected $fillable = [
         'project_id', 'company_id', 'piping_line_id',
-        'template_code', 'fitting_qualifier', 'fitting_standard', 'fitting_class_designation', 'sequence',
+        'template_code', 'fitting_qualifier', 'fitting_standard', 'fitting_class_designation', 'bolting_specification', 'sequence',
         'nominal_size', 'nominal_size_decimal',
         'schedule', 'material_code', 'length_mm',
         'fabrication', 'tag', 'remark',
@@ -36,6 +36,7 @@ final class Component extends Model
     protected $casts = [
         'nominal_size_decimal' => 'float',
         'fitting_class_designation' => 'integer',
+        'bolting_specification' => 'array',
         'length_mm' => 'float',
         'sequence' => 'integer',
     ];

@@ -108,8 +108,15 @@ final class ComponentPortGeometryTransformer
             return $resolved;
         }
 
-        if (! is_array($ports) || ! array_is_list($ports) || $ports === []) {
-            throw new InvalidArgumentException('A local geometry profile must contain a non-empty list of ports.');
+        if (! is_array($ports) || ! array_is_list($ports)) {
+            throw new InvalidArgumentException('A local geometry profile must contain a list of ports.');
+        }
+        $isPortless = ($profileParameters['is_portless'] ?? false) === true;
+        if ($ports === [] && ! $isPortless) {
+            throw new InvalidArgumentException('A resolved profile without ports must explicitly declare is_portless=true.');
+        }
+        if ($ports !== [] && $isPortless) {
+            throw new InvalidArgumentException('A portless geometry profile cannot also publish port coordinates.');
         }
 
         $seenSequences = [];

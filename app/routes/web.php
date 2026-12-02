@@ -138,6 +138,7 @@ Route::middleware(['auth', 'tenant'])->group(function (): void {
     // are different working sessions.
     Route::get('/projects/{projectCode}/piping/{lineId}/model', [ComponentController::class, 'index'])->name('piping.model');
     Route::post('/projects/{projectCode}/piping/{lineId}/model', [ComponentController::class, 'store'])->name('piping.model.store');
+    Route::post('/projects/{projectCode}/piping/{lineId}/model/bolting-reconciliation', [ComponentController::class, 'reconcileBolting'])->name('piping.model.bolting-reconciliation');
     Route::post('/projects/{projectCode}/piping/{lineId}/model/frame', [ComponentController::class, 'defineModelFrame'])->name('piping.model.frame');
     Route::post('/projects/{projectCode}/piping/{lineId}/model/geometry-snapshots', [ComponentController::class, 'captureGeometrySnapshots'])->name('piping.model.geometry-snapshots');
     Route::post('/projects/{projectCode}/piping/{lineId}/model/{componentId}/pose', [ComponentController::class, 'storePose'])->name('piping.model.pose');

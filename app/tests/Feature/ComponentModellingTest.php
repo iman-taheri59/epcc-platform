@@ -363,6 +363,110 @@ final class ComponentModellingTest extends TestCase
         $this->assertTrue($result['childPort']->is_connected);
     }
 
+    public function test_portless_bolts_and_nuts_are_standalone_takeoff_items_with_separate_specs(): void
+    {
+        $line = $this->line('2');
+
+        [$bolt, $nut] = $this->asOwner(function () use ($line): array {
+            $bolt = $this->svc()->place($line, $this->owner(), 'BOLT', [
+                'nominal_size' => '2',
+                'standard_code' => 'B16.5',
+                'pressure_class' => 150,
+                'fastener_style' => 'STUD',
+                'fastener_facing' => 'RF',
+            ]);
+            $nut = $this->svc()->place($line, $this->owner(), 'NUT', [
+                'nominal_size' => '2',
+                'standard_code' => 'B16.5',
+                'pressure_class' => 150,
+                'bolt_style_for_nuts' => 'STUD',
+                'fastener_facing' => 'RF',
+            ]);
+
+            return [$bolt, $nut];
+        });
+
+        $this->assertCount(0, $bolt->ports);
+        $this->assertCount(0, $nut->ports);
+        $this->assertSame('STUD', $bolt->bolting_specification['fastener_style']);
+        $this->assertSame('STUD', $nut->bolting_specification['fastener_style']);
+        $this->assertSame('B16.5', $bolt->bolting_specification['standard_code']);
+        $this->assertSame(150, $nut->bolting_specification['pressure_class']);
+
+        $codes = array_column($this->svc()->placeableTemplates(), 'code');
+        $this->assertContains('BOLT', $codes);
+        $this->assertContains('NUT', $codes);
+    }
+
+    public function test_portless_bolt_and_nut_pose_geometry_is_resolved_without_synthetic_nut_solids(): void
+    {
+        $project = $this->project();
+        $owner = $this->owner();
+        $line = $this->line('2');
+        $frame = $this->modelFrame($project, $owner);
+
+        [$bolt, $nut] = $this->asOwner(function () use ($line, $owner): array {
+            $spec = [
+                'nominal_size' => '2',
+                'standard_code' => 'B16.5',
+                'pressure_class' => 150,
+                'fastener_facing' => 'RF',
+            ];
+            $bolt = $this->svc()->place($line, $owner, 'BOLT', $spec + ['fastener_style' => 'STUD']);
+            $nut = $this->svc()->place($line, $owner, 'NUT', $spec + ['bolt_style_for_nuts' => 'STUD']);
+
+            return [$bolt, $nut];
+        });
+
+        $poses = $this->poseService();
+        $poses->recordManual($project, $line, $bolt, $frame, $owner, 0, 0, 0, [100, 200, 300]);
+        $poses->recordManual($project, $line, $nut, $frame, $owner, 0, 0, 0, [400, 500, 600]);
+        $boltGeometry = $this->asOwner(fn () => $poses->currentGeometry($project, $owner, $bolt->fresh()));
+        $nutGeometry = $this->asOwner(fn () => $poses->currentGeometry($project, $owner, $nut->fresh()));
+
+        $this->assertSame('RESOLVED', $boltGeometry['status']);
+        $this->assertSame([], $boltGeometry['ports']);
+        $this->assertSame([100, 200, 300], $boltGeometry['anchor_model']);
+        $this->assertSame([185, 200, 300], $boltGeometry['reference_points']['fastener_end']['point_model']);
+        $this->assertSame('RESOLVED', $nutGeometry['status']);
+        $this->assertSame([], $nutGeometry['ports']);
+        $this->assertSame([400, 500, 600], $nutGeometry['anchor_model']);
+        $this->assertFalse($nutGeometry['profile_parameters']['solid_geometry_available']);
+        $this->assertSame(8, $nutGeometry['profile_parameters']['nuts_per_joint']);
+    }
+
+    public function test_a_portless_bolt_cannot_be_attached_to_an_open_piping_port(): void
+    {
+        $line = $this->line('2');
+        $pipe = $this->pipe($line);
+        $port = $pipe->ports->first();
+
+        $this->expectException(ValidationException::class);
+
+        $this->asOwner(fn () => $this->svc()->attach($port, $this->owner(), 'BOLT', [
+            'standard_code' => 'B16.5',
+            'pressure_class' => 150,
+            'fastener_style' => 'STUD',
+        ]));
+    }
+
+    public function test_database_rejects_an_invalid_bolting_specification(): void
+    {
+        $line = $this->line('2');
+        $bolt = $this->asOwner(fn () => $this->svc()->place($line, $this->owner(), 'BOLT', [
+            'nominal_size' => '2',
+            'standard_code' => 'B16.5',
+            'pressure_class' => 150,
+            'fastener_style' => 'STUD',
+        ]));
+
+        $this->expectException(QueryException::class);
+
+        $this->asOwner(function () use ($bolt): void {
+            $bolt->forceFill(['bolting_specification' => ['fastener_style' => 'INVALID']])->save();
+        });
+    }
+
     public function test_a_connected_port_cannot_be_attached_to_twice(): void
     {
         // The UI never offers it, so reaching here means a stale form or a
@@ -1274,6 +1378,139 @@ final class ComponentModellingTest extends TestCase
         );
 
         $this->assertSame(['6', '6', '2'], $ports->pluck('nominal_size')->all());
+    }
+
+    public function test_bolting_fields_over_http_are_persisted_for_portless_bolt_and_nut_items(): void
+    {
+        $line = $this->line('2');
+        $url = "/projects/PH-14/piping/{$line->id}/model?lang=en";
+
+        $this->actingAs($this->owner())
+            ->post($url, [
+                'template_code' => 'BOLT',
+                'nominal_size' => '2',
+                'standard_code' => 'B16.5',
+                'pressure_class' => '150',
+                'fastener_style' => 'STUD',
+                'fastener_facing' => 'RF',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->owner())
+            ->post($url, [
+                'template_code' => 'NUT',
+                'nominal_size' => '2',
+                'standard_code' => 'B16.5',
+                'pressure_class' => '150',
+                'bolt_style_for_nuts' => 'STUD',
+                'fastener_facing' => 'RF',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $components = $this->asOwner(fn () => Component::query()
+            ->with('ports')
+            ->where('piping_line_id', $line->id)
+            ->whereIn('template_code', ['BOLT', 'NUT'])
+            ->get()
+            ->keyBy('template_code'));
+
+        $this->assertCount(0, $components['BOLT']->ports);
+        $this->assertCount(0, $components['NUT']->ports);
+        $this->assertSame('B16.5', $components['BOLT']->bolting_specification['standard_code']);
+        $this->assertSame(150, $components['NUT']->bolting_specification['pressure_class']);
+        $this->assertSame('STUD', $components['NUT']->bolting_specification['fastener_style']);
+
+        $this->actingAs($this->owner())
+            ->get($url)
+            ->assertOk()
+            ->assertSee('B16.5')
+            ->assertSee('Class 150')
+            ->assertSee('paired with STUD');
+    }
+
+    public function test_bolting_takeoff_reconciliation_uses_explicit_joints_and_does_not_generate_mto_items(): void
+    {
+        $line = $this->line('2');
+        $url = "/projects/PH-14/piping/{$line->id}/model";
+
+        $this->actingAs($this->owner())
+            ->post($url.'/bolting-reconciliation?lang=en', [
+                'nps' => '2',
+                'pressure_class' => '150',
+                'standard_code' => 'B16.5',
+                'fastener_facing' => 'RF',
+                'fastener_style' => 'STUD',
+                'joint_count' => '3',
+                'ordered_bolt_quantity' => '14',
+                'ordered_nut_quantity' => '27',
+                'allowance_percent' => '10',
+                'ordered_bolt_diameter_in' => '5/8',
+                'ordered_bolt_length_mm' => '85',
+            ])
+            ->assertRedirect($url.'?lang=en')
+            ->assertSessionHas('bolting_reconciliation.status', 'ADEQUATE_WITH_ALLOWANCE')
+            ->assertSessionHas('bolting_reconciliation.floor.bolts_per_joint', 4)
+            ->assertSessionHas('bolting_reconciliation.floor.nuts_per_joint', 8);
+
+        $this->actingAs($this->owner())
+            ->get($url.'?lang=en')
+            ->assertOk()
+            ->assertSee('Flange bolting take-off reconciliation')
+            ->assertSee('ADEQUATE_WITH_ALLOWANCE')
+            ->assertSee('Aggregate bolt floor')
+            ->assertSee('Aggregate nut floor')
+            ->assertSee('unverified length screening floor')
+            ->assertSee('ASME B16.5-2025 Table 7');
+
+        $this->assertSame(0, $this->asOwner(fn () => Component::query()
+            ->where('piping_line_id', $line->id)
+            ->whereIn('template_code', ['BOLT', 'NUT'])
+            ->count()), 'reconciliation must not generate component or MTO lines');
+    }
+
+    public function test_bolting_reconciliation_requires_an_explicit_joint_count_and_b16_47_series(): void
+    {
+        $line = $this->line('30');
+        $url = "/projects/PH-14/piping/{$line->id}/model/bolting-reconciliation?lang=en";
+
+        $this->actingAs($this->owner())
+            ->post($url, [
+                'nps' => '30',
+                'pressure_class' => '150',
+                'standard_code' => 'B16.47',
+                'fastener_facing' => 'RF',
+                'fastener_style' => 'STUD',
+                'allowance_percent' => '0',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors(['joint_count', 'series']);
+    }
+
+    public function test_b16_47_reconciliation_uses_the_explicit_series_lane(): void
+    {
+        $line = $this->line('30');
+        $url = "/projects/PH-14/piping/{$line->id}/model/bolting-reconciliation?lang=en";
+
+        foreach ([['A', 28, 56], ['B', 44, 88]] as [$series, $bolts, $nuts]) {
+            $this->actingAs($this->owner())
+                ->post($url, [
+                    'nps' => '30',
+                    'pressure_class' => '150',
+                    'standard_code' => 'B16.47',
+                    'series' => $series,
+                    'fastener_facing' => 'RF',
+                    'fastener_style' => 'STUD',
+                    'joint_count' => '1',
+                    'ordered_bolt_quantity' => (string) $bolts,
+                    'ordered_nut_quantity' => (string) $nuts,
+                    'allowance_percent' => '0',
+                ])
+                ->assertRedirect()
+                ->assertSessionHas('bolting_reconciliation.status', 'ADEQUATE_WITH_ALLOWANCE')
+                ->assertSessionHas('bolting_reconciliation.floor.series', $series)
+                ->assertSessionHas('bolting_reconciliation.floor.bolts_per_joint', $bolts);
+        }
     }
 
     public function test_the_branch_box_does_not_leak_onto_a_reducer(): void
