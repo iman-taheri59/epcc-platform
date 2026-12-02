@@ -891,6 +891,35 @@ final class ComponentService
             return ['standard'=>$standardToStore,'qualifier'=>$valveQualifier,'classDesignation'=>$classDesignation,'endType'=>$endTypeToStore];
         }
 
+        if ($templateCode === 'RING') {
+            $ringQualifiers = ['R','RX','BX'];
+            if ($qualifier !== '' && ! in_array($qualifier, $ringQualifiers, true)) {
+                throw ValidationException::withMessages([
+                    'fitting_qualifier' => __('epcc.component.elbow_qualifier_unsupported'),
+                ]);
+            }
+            $ringQualifier = $qualifier === '' ? 'R' : $qualifier;
+            if ($standard !== null && ! in_array($standard, ['B16.20','B16.5','B16.47','B16.47A','B16.47B'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_standard' => __('epcc.component.elbow_standard_unsupported'),
+                ]);
+            }
+            if ($classDesignation !== null && ! in_array($classDesignation, [75,150,300,400,600,900,1500,2500], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_class_designation' => __('epcc.component.elbow_class_invalid'),
+                ]);
+            }
+            if ($endType !== null && ! in_array($endType, ['FL','RF','RTJ'], true)) {
+                throw ValidationException::withMessages([
+                    'fitting_end_type' => __('epcc.component.b16_11_end_type_unsupported'),
+                ]);
+            }
+            $std = $standard;
+            if ($std === null) $std = 'B16.20';
+            elseif ($std === 'B16.5' || $std === 'B16.47' || $std === 'B16.47A' || $std === 'B16.47B') $std = 'B16.20';
+            return ['standard'=>$std,'qualifier'=>$ringQualifier,'classDesignation'=>$classDesignation,'endType'=>null];
+        }
+
         if ($templateCode === 'GASKET') {
             if ($qualifier !== '') {
                 throw ValidationException::withMessages([

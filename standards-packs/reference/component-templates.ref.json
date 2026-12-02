@@ -1,7 +1,7 @@
 {
   "refId": "component-templates",
-  "version": "1.3.0",
-  "source": "ADR-009 section 2 (port counts come from templates, the Plant 3D catalog-template pattern); ADR-010 section 2 (two-tier: universal read-only, project-defined additive); BRANCH_PAD two-interface shape (ADR-006 §16, owner requirement 2026-11-11)",
+  "version": "1.4.0",
+  "source": "ADR-009 section 2 (port counts come from templates, the Plant 3D catalog-template pattern); ADR-010 section 2 (two-tier: universal read-only, project-defined additive); BRANCH_PAD two-interface shape (ADR-006 §16, owner requirement 2026-11-11); RING B16.20 ring-joint (R/RX/BX) 2026-12-02",
   "note": "This is the UNIVERSAL tier and it is read-only. A tee has three ports on every project in the world, so that fact ships with the release and cannot be redefined by a project. Projects may add their own templates but may NOT shadow a code used here - the same closed-vocabulary / configurable-subset split as FacilityKind::all() versus selectable() in ADR-004.",
   "portRoles": {
     "RUN": {
@@ -335,6 +335,37 @@
           "defaultEnd": "FL"
         }
       ]
+    },
+    {
+      "code": "RING",
+      "name": {
+        "en": "Ring joint gasket",
+        "fa": "رینگ آب‌بندی"
+      },
+      "category": "FLANGE",
+      "sizeRule": "SAME_AS_FIRST",
+      "requiresRating": true,
+      "qualifiers": [
+        "R",
+        "RX",
+        "BX"
+      ],
+      "ports": [
+        {
+          "seq": 1,
+          "role": "RUN",
+          "defaultEnd": "FL"
+        },
+        {
+          "seq": 2,
+          "role": "RUN",
+          "defaultEnd": "FL"
+        }
+      ],
+      "note": {
+        "en": "ASME B16.20-2023 ring-joint gasket. R (oval/octagonal), RX and BX pressure-energized. NPS and class determine the ring number (R11..R105, RX/BX per B16.5 Tables 4-7); dimensions are not in this pack yet — geometry uses synthetic ring height until a primary B16.20 transcription exists. Two-port FL-FL inter-flange spacer, like GASKET, but qualifier selects the ring profile.",
+        "fa": "رینگ B16.20: نوع R (بیضی/هشت‌ضلعی)، RX و BX. شماره رینگ از روی NPS و کلاس طبق جدول ۴ تا ۷ B16.5 تعیین می‌شود؛ ابعاد هنوز transcribe نشده و geometry فعلاً ارتفاع synthetic می‌دهد."
+      }
     },
     {
       "code": "VALVE",

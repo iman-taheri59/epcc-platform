@@ -492,6 +492,7 @@ final class ComponentPoseService
             'VALVE',
             'FLANGE',
             'GASKET',
+            'RING',
             'BLIND',
             'SPECTACLE_BLIND',
         ], true);
@@ -532,6 +533,7 @@ final class ComponentPoseService
             'VALVE' => $this->resolveValveGeometryProfile($component),
             'FLANGE' => $this->resolveFlangeGeometryProfile($component),
             'GASKET' => $this->resolveGasketGeometryProfile($component),
+            'RING' => $this->resolveRingGeometryProfile($component),
             'BLIND' => $this->resolveBlindGeometryProfile($component),
             'SPECTACLE_BLIND' => $this->resolveSpectacleBlindGeometryProfile($component),
             default => throw new InvalidArgumentException('No sourced component geometry profile is defined.'),
@@ -762,6 +764,12 @@ final class ComponentPoseService
     }
 
     /** @return array<string,mixed> */
+    private function resolveRingGeometryProfile(Component $component): array
+    {
+        return \App\Services\RingGeometryProfile::resolveForComponent($component);
+    }
+
+    /** @return array<string,mixed> */
     private function resolveGasketGeometryProfile(Component $component): array
     {
         return \App\Services\GasketGeometryProfile::resolve($component->nominal_size);
@@ -921,6 +929,14 @@ final class ComponentPoseService
                 ['seq' => 1, 'role' => 'INLET'],
                 ['seq' => 2, 'role' => 'OUTLET'],
             ];
+        }
+
+        if ($component->template_code === 'RING') {
+            return $actual === [
+                ['seq' => 1, 'role' => 'RUN'],
+                ['seq' => 2, 'role' => 'RUN'],
+            ] && $ports->every(fn ($port): bool => in_array(strtoupper((string) $port->end_type), ['FL','RF','RTJ'], true))
+                && in_array(strtoupper(trim((string) $component->fitting_qualifier)), \App\Services\RingGeometryProfile::SUPPORTED_QUALIFIERS, true);
         }
 
         if ($component->template_code === 'GASKET') {
