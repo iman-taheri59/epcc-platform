@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Reference\RingJointGasketDimensions;
+
 /**
  * Linear two-port geometry for ASME B16.20 ring-joint gaskets (FL-FL).
  *
  * Ring is an inter-flange metallic sealing element (oval/octagonal R, pressure-
  * energized RX, BX). Origin at left FL face centre, +X toward right FL face.
- * Thickness is the ring height (not including groove). No B16.20 table is
- * transcribed yet — synthetic heights per profile are used until a primary
- * B16.20 transcription exists:
- *   R  -> 14.29 mm (9/16\" typical octagonal, e.g. R24)
- *   RX -> 19.05 mm (3/4\" typical RX)
- *   BX -> 22.23 mm (7/8\" typical BX)
- * These keep the profile RESOLVED for any valid size without inventing a
- * pressure-specific height per ring number. A future B16.20 pack will refine
- * per-ring-number (R11..R105) heights from Table 2-3.
+ * Thickness is the ring height (octagonal H for R, H for RX/BX) from B16.20 Tables I-2/I-3/I-4.
+ * When a RingJointGasketDimensions pack is available and a ring number or mapped NPS×Class
+ * for style R resolves, the per-ring height is used (e.g., R-11 H 0.38in/9.65mm, R-23 H 0.63in/16.00mm).
+ * Fallback synthetic heights per profile (R 14.29, RX 19.05, BX 22.23 mm) are retained only when
+ * the pack is absent or the size/class is outside coverage (UNRESOLVED vs synthetic is call-site choice).
  *
  * Port outward normals: left -X, right +X. Roll has no effect (axisymmetric
  * for R, and BX/RX clocking is not modelled as port rotation).
@@ -25,7 +23,7 @@ namespace App\Services;
 final class RingGeometryProfile
 {
     public const PROFILE_ID = 'RING_FL_TWO_PORTS_V1';
-    public const PROFILE_REVISION = '1';
+    public const PROFILE_REVISION = '2';
     public const SUPPORTED_QUALIFIERS = ['R', 'RX', 'BX'];
 
     private const THICKNESS_BY_QUALIFIER = [
@@ -35,16 +33,24 @@ final class RingGeometryProfile
     ];
 
     /** @return array<string,mixed> */
-    public static function resolve(?string $nps, ?string $qualifier = null): array
-    {
+    public static function resolve(
+        ?string $nps,
+        ?string $qualifier = null,
+        ?RingJointGasketDimensions $dimensions = null,
+        ?int $class = null,
+        ?string $ringNumber = null,
+    ): array {
         $nps = $nps === null || trim($nps) === '' ? null : trim($nps);
         $qualifier = $qualifier === null || trim($qualifier) === '' ? 'R' : strtoupper(trim($qualifier));
+        $ringNumber = $ringNumber === null || trim($ringNumber) === '' ? null : strtoupper(trim((string) $ringNumber));
+        // Normalize ringNumber like R11 -> R-11
+        if ($ringNumber !== null && preg_match('/^(R|RX|BX)(\d+)$/', $ringNumber, $m)) {
+            $ringNumber = $m[1] . '-' . $m[2];
+        }
 
         if (! in_array($qualifier, self::SUPPORTED_QUALIFIERS, true)) {
             $qualifier = 'R';
         }
-
-        $thickness = self::THICKNESS_BY_QUALIFIER[$qualifier] ?? 14.29;
 
         $base = [
             'profile_id' => self::PROFILE_ID,
@@ -59,20 +65,153 @@ final class RingGeometryProfile
                 'end_type_large' => 'FL',
                 'end_type_small' => 'FL',
                 'ring_profile' => $qualifier,
-                'nominal_thickness_mm' => $thickness,
-                'thickness_note' => 'Synthetic — B16.20 primary ring height per ring number pending (Table 2-3)',
+                'ring_number' => $ringNumber,
                 'nps' => $nps,
+                'pressure_class' => $class,
                 'standard_code' => 'B16.20',
                 'standard_edition_year' => 2023,
             ],
         ];
 
         if ($nps === null) {
-            return $base + ['status' => 'UNRESOLVED', 'reason' => 'MISSING_NPS', 'ports' => []];
+            return $base + [
+                'status' => 'UNRESOLVED',
+                'reason' => 'MISSING_NPS',
+                'ports' => [],
+                'profile_parameters' => $base['profile_parameters'] + [
+                    'nominal_thickness_mm' => null,
+                    'thickness_note' => 'UNRESOLVED — MISSING_NPS',
+                ],
+            ];
         }
 
-        // If qualifier was not in supported set originally, the caller should have been rejected at
-        // ComponentService, but we still produce a synthetic R as fallback; mark status RESOLVED.
+        // If dimensions pack is available, try per-ring resolution.
+        if ($dimensions !== null) {
+            $lookup = null;
+            $resolvedRingNumber = $ringNumber;
+            $resolvedRow = null;
+            $lookupReason = null;
+
+            if ($ringNumber !== null) {
+                // Direct ring number lookup (preferred)
+                $res = $dimensions->lookupByRingNumber($ringNumber);
+                if (($res['status'] ?? null) === 'AVAILABLE') {
+                    $resolvedRow = $res['row'];
+                    $resolvedRingNumber = $resolvedRow['ringNumber'];
+                    $thickness = (float) $resolvedRow['nominalThicknessMm'];
+                    $thicknessIn = (float) ($resolvedRow['nominalThicknessIn'] ?? $thickness / 25.4);
+                    $base['profile_parameters']['ring_number'] = $resolvedRingNumber;
+                    $base['profile_parameters']['ring_profile'] = $resolvedRow['style'];
+                    $base['profile_parameters']['nominal_thickness_mm'] = $thickness;
+                    $base['profile_parameters']['nominal_thickness_in'] = $thicknessIn;
+                    $base['profile_parameters']['thickness_note'] = 'B16.20 ' . ($resolvedRow['sourceTable'] ?? 'Table I-2/I-3/I-4') . ' per-ring height (' . $resolvedRingNumber . ' H)';
+                    $base['profile_parameters']['reference_row'] = $resolvedRow;
+                    $base['profile_parameters']['reference_source'] = $res['source'];
+                    // Enrich with pitch etc for downstream
+                    $base['profile_parameters']['pitch_dia_in'] = $resolvedRow['pitchDiaIn'] ?? $resolvedRow['odIn'] ?? null;
+                    $base['profile_parameters']['pitch_dia_mm'] = $resolvedRow['pitchDiaMm'] ?? $resolvedRow['odMm'] ?? null;
+                    $base['profile_parameters']['source_table'] = $resolvedRow['sourceTable'] ?? null;
+                    return $base + [
+                        'status' => 'RESOLVED',
+                        'ports' => [
+                            ['seq' => 1, 'role' => 'RUN', 'point_local_mm' => [0.0, 0.0, 0.0], 'outward_direction_local' => [-1.0, 0.0, 0.0]],
+                            ['seq' => 2, 'role' => 'RUN', 'point_local_mm' => [$thickness, 0.0, 0.0], 'outward_direction_local' => [1.0, 0.0, 0.0]],
+                        ],
+                    ];
+                }
+                $lookupReason = $res['reason'] ?? 'RING_NUMBER_NOT_COVERED';
+            } elseif ($qualifier === 'R' && $class !== null) {
+                // R style: NPS×Class → R-number → dimensions
+                $res = $dimensions->lookupByFlange($nps, $class, 'R');
+                if (($res['status'] ?? null) === 'AVAILABLE') {
+                    $resolvedRow = $res['row'];
+                    $resolvedRingNumber = $res['ringNumber'];
+                    $thickness = (float) $resolvedRow['nominalThicknessMm'];
+                    $thicknessIn = (float) ($resolvedRow['nominalThicknessIn'] ?? $thickness / 25.4);
+                    $base['profile_parameters']['ring_number'] = $resolvedRingNumber;
+                    $base['profile_parameters']['nominal_thickness_mm'] = $thickness;
+                    $base['profile_parameters']['nominal_thickness_in'] = $thicknessIn;
+                    $base['profile_parameters']['thickness_note'] = 'B16.20 ' . ($resolvedRow['sourceTable'] ?? 'Table I-2') . ' per-ring height via NPS×Class (' . $nps . ' Class ' . $class . ' → ' . $resolvedRingNumber . ')';
+                    $base['profile_parameters']['reference_row'] = $resolvedRow;
+                    $base['profile_parameters']['reference_source'] = $res['source'];
+                    $base['profile_parameters']['pitch_dia_in'] = $resolvedRow['pitchDiaIn'] ?? null;
+                    $base['profile_parameters']['pitch_dia_mm'] = $resolvedRow['pitchDiaMm'] ?? null;
+                    $base['profile_parameters']['source_table'] = $resolvedRow['sourceTable'] ?? null;
+                    return $base + [
+                        'status' => 'RESOLVED',
+                        'ports' => [
+                            ['seq' => 1, 'role' => 'RUN', 'point_local_mm' => [0.0, 0.0, 0.0], 'outward_direction_local' => [-1.0, 0.0, 0.0]],
+                            ['seq' => 2, 'role' => 'RUN', 'point_local_mm' => [$thickness, 0.0, 0.0], 'outward_direction_local' => [1.0, 0.0, 0.0]],
+                        ],
+                    ];
+                }
+                // For RX qualifier with NPS×Class, try to map via R then translate to RX-
+                if ($qualifier === 'RX') {
+                    // This branch is actually unreachable because qualifier R check above, but keep for RX fallback
+                }
+                $lookupReason = $res['reason'] ?? 'SIZE_CLASS_NOT_COVERED';
+            } elseif ($qualifier === 'RX' && $class !== null) {
+                // RX via NPS×Class: map to R-number then try RX- same suffix
+                $rRes = $dimensions->lookupByFlange($nps, $class, 'R');
+                if (($rRes['status'] ?? null) === 'AVAILABLE') {
+                    $rNumber = $rRes['ringNumber']; // e.g., R-23
+                    $rxNumber = preg_replace('/^R-/', 'RX-', $rNumber);
+                    $rxRes = $dimensions->lookupByRingNumber($rxNumber);
+                    if (($rxRes['status'] ?? null) === 'AVAILABLE') {
+                        $resolvedRow = $rxRes['row'];
+                        $resolvedRingNumber = $rxRes['row']['ringNumber'];
+                        $thickness = (float) $resolvedRow['nominalThicknessMm'];
+                        $thicknessIn = (float) ($resolvedRow['nominalThicknessIn'] ?? $thickness / 25.4);
+                        $base['profile_parameters']['ring_number'] = $resolvedRingNumber;
+                        $base['profile_parameters']['nominal_thickness_mm'] = $thickness;
+                        $base['profile_parameters']['nominal_thickness_in'] = $thicknessIn;
+                        $base['profile_parameters']['thickness_note'] = 'B16.20 ' . ($resolvedRow['sourceTable'] ?? 'Table I-3') . ' per-ring height via NPS×Class RX (' . $nps . ' Class ' . $class . ' → ' . $resolvedRingNumber . ' derived from ' . $rNumber . ')';
+                        $base['profile_parameters']['reference_row'] = $resolvedRow;
+                        $base['profile_parameters']['reference_source'] = $rxRes['source'];
+                        $base['profile_parameters']['derived_from_r'] = $rNumber;
+                        return $base + [
+                            'status' => 'RESOLVED',
+                            'ports' => [
+                                ['seq' => 1, 'role' => 'RUN', 'point_local_mm' => [0.0, 0.0, 0.0], 'outward_direction_local' => [-1.0, 0.0, 0.0]],
+                                ['seq' => 2, 'role' => 'RUN', 'point_local_mm' => [$thickness, 0.0, 0.0], 'outward_direction_local' => [1.0, 0.0, 0.0]],
+                            ],
+                        ];
+                    }
+                }
+                $lookupReason = $rRes['reason'] ?? 'RX_MAPPING_NOT_AVAILABLE';
+            } elseif ($qualifier === 'BX') {
+                // BX has no B16.5 mapping; require ringNumber
+                $lookupReason = 'RING_NUMBER_REQUIRED_FOR_BX';
+            } else {
+                $lookupReason = $lookupReason ?? 'UNRESOLVED';
+            }
+
+            // If we reached here, per-ring lookup was attempted but failed.
+            // Return UNRESOLVED with reason so caller knows why. Keep synthetic as fallback only when
+            // dimensions is absent (legacy) — not when per-ring is requested and fails.
+            $reason = $lookupReason ?? 'SIZE_CLASS_NOT_COVERED';
+            // If nps is present but lookup failed, mark UNRESOLVED, not synthetic.
+            // This preserves the contract that per-ring is tried first.
+            return $base + [
+                'status' => 'UNRESOLVED',
+                'reason' => $reason,
+                'ports' => [],
+                'profile_parameters' => $base['profile_parameters'] + [
+                    'nominal_thickness_mm' => null,
+                    'thickness_note' => 'UNRESOLVED — ' . $reason . ' (per-ring B16.20 lookup failed)',
+                    'lookup_attempted_ring' => $resolvedRingNumber,
+                ],
+            ];
+        }
+
+        // Fallback synthetic (no dimensions pack or legacy call without class/ringNumber)
+        $thickness = self::THICKNESS_BY_QUALIFIER[$qualifier] ?? 14.29;
+        $base['profile_parameters']['ring_number'] = $ringNumber;
+        $base['profile_parameters']['nominal_thickness_mm'] = $thickness;
+        $base['profile_parameters']['thickness_note'] = $dimensions === null
+            ? 'Synthetic — B16.20 primary ring height per ring number pending (Table I-2/I-3/I-4) or pack not injected'
+            : 'Synthetic — per-ring lookup not attempted (missing class/ringNumber), fallback H';
+
         return $base + [
             'status' => 'RESOLVED',
             'ports' => [
@@ -82,10 +221,16 @@ final class RingGeometryProfile
         ];
     }
 
-    public static function resolveForComponent(\App\Models\Component $component): array
+    public static function resolveForComponent(\App\Models\Component $component, ?RingJointGasketDimensions $dimensions = null): array
     {
         $qualifier = $component->fitting_qualifier;
         $qualifier = $qualifier === null || trim((string) $qualifier) === '' ? 'R' : strtoupper(trim((string) $qualifier));
-        return self::resolve($component->nominal_size, $qualifier);
+        $class = $component->fitting_class_designation !== null ? (int) $component->fitting_class_designation : null;
+        // Try to infer ringNumber from tag/external_ref? Not stored; for now use null and rely on NPS×Class.
+        // Future: if component had ringNumber column, read it here.
+        $ringNumber = null;
+        // Heuristic: if fitting_standard is like "R-23" or external_ref holds ringNumber, could parse, but not yet.
+        // For BX where NPS×Class mapping not available, caller must supply ringNumber via tag; not yet.
+        return self::resolve($component->nominal_size, $qualifier, $dimensions, $class, $ringNumber);
     }
 }

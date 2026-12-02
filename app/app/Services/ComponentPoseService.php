@@ -18,6 +18,7 @@ use App\Support\Reference\ForgedFittingDimensions;
 use App\Support\Reference\ForgedFittingElbowDimensions;
 use App\Support\Reference\OletDimensions;
 use App\Support\Reference\PipeReference;
+use App\Support\Reference\RingJointGasketDimensions;
 use App\Support\Reference\ValveDimensions;
 use App\Support\TenantContext;
 use Illuminate\Validation\ValidationException;
@@ -35,6 +36,7 @@ final class ComponentPoseService
         private readonly OletDimensions $oletDimensions,
         private readonly ValveDimensions $valveDimensions,
         private readonly FlangeDimensions $flangeDimensions,
+        private readonly RingJointGasketDimensions $ringJointGasketDimensions,
         private readonly PipeReference $pipeReference,
         private readonly TenantContext $tenant,
         private readonly AuthorizationPipeline $authz,
@@ -766,7 +768,7 @@ final class ComponentPoseService
     /** @return array<string,mixed> */
     private function resolveRingGeometryProfile(Component $component): array
     {
-        return \App\Services\RingGeometryProfile::resolveForComponent($component);
+        return \App\Services\RingGeometryProfile::resolveForComponent($component, $this->ringJointGasketDimensions);
     }
 
     /** @return array<string,mixed> */
