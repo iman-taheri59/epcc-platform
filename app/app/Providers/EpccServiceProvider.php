@@ -14,6 +14,7 @@ use App\Support\Reference\ForgedFittingElbowDimensions;
 use App\Support\Reference\MaterialReference;
 use App\Support\Reference\OletDimensions;
 use App\Support\Reference\PipeReference;
+use App\Support\Reference\RingJointGasketDimensions;
 use App\Support\Reference\ValveDimensions;
 use App\Support\TenantContext;
 use App\Support\Units\UnitRegistry;
@@ -114,6 +115,15 @@ final class EpccServiceProvider extends ServiceProvider
         $this->app->singleton(
             FlangeDimensions::class,
             fn (): FlangeDimensions => new FlangeDimensions(
+                (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
+                $this->app->make(PipeReference::class),
+            ),
+        );
+
+        // B16.20 ring-joint gaskets R/RX/BX (159 dims, Tables I-2/I-3/I-4) — inter-flange thickness.
+        $this->app->singleton(
+            RingJointGasketDimensions::class,
+            fn (): RingJointGasketDimensions => new RingJointGasketDimensions(
                 (string) config('epcc.reference_dir', base_path('../standards-packs/reference')),
                 $this->app->make(PipeReference::class),
             ),

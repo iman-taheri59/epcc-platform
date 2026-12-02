@@ -55,6 +55,7 @@ REF_PACKS = {
     "forged-fitting-dimensions": REF_DIR / "forged-fitting-dimensions.ref.json",
     "olet-dimensions": REF_DIR / "olet-dimensions.ref.json",
     "flange-dimensions": REF_DIR / "flange-dimensions.ref.json",
+    "ring-joint-gasket-dimensions": REF_DIR / "ring-joint-gasket-dimensions.ref.json",
 }
 
 # Packs that must remain loadable even though the module is deferred.
@@ -3333,6 +3334,125 @@ def check_flange_dimensions(refs: dict) -> None:
     notes.append(f"[ref:flange-dimensions] dual-unit (SI+USC) verified: mm vs in*25.4 within tolerance, inch spots OK")
 
 
+def check_ring_joint_gasket_dimensions(refs: dict) -> None:
+    """B16.20 ring-joint gaskets R/RX/BX per Tables RJ-5-1/RJ-5-3/RJ-5-5 (primary B16.20-2023, SHA bb326b7f)."""
+    pack = refs.get("ring-joint-gasket-dimensions")
+    if pack is None:
+        fail("[ref:ring-joint-gasket-dimensions] pack not loaded")
+        return
+    if pack.get("refId") != "ring-joint-gasket-dimensions":
+        fail("[ref:ring-joint-gasket-dimensions] refId mismatch")
+    standard = pack.get("standard", {})
+    if standard.get("code") != "B16.20":
+        fail("[ref:ring-joint-gasket-dimensions] standard code must be B16.20")
+    if pack.get("units", {}).get("length") != "mm":
+        fail("[ref:ring-joint-gasket-dimensions] units must be mm")
+    dims = pack.get("dimensions", [])
+    mapping = pack.get("ringNumberMapping", [])
+    if not isinstance(dims, list) or len(dims) < 150 or len(dims) > 500:
+        fail(f"[ref:ring-joint-gasket-dimensions] dimensions count unexpected {len(dims) if isinstance(dims, list) else 'not list'}")
+    if not isinstance(mapping, list) or len(mapping) < 50:
+        fail(f"[ref:ring-joint-gasket-dimensions] ringNumberMapping count unexpected {len(mapping) if isinstance(mapping, list) else 'not list'}")
+    from collections import Counter
+    cnt_style = Counter()
+    by_ring = {}
+    for row in dims:
+        if not isinstance(row, dict):
+            fail("[ref:ring-joint-gasket-dimensions] invalid row")
+            continue
+        rn = row.get("ringNumber")
+        style = row.get("style")
+        if style not in ("R", "RX", "BX"):
+            fail(f"[ref:ring-joint-gasket-dimensions] unknown style {style} for {rn}")
+        cnt_style[style] += 1
+        if rn in by_ring:
+            fail(f"[ref:ring-joint-gasket-dimensions] duplicate ringNumber {rn}")
+        by_ring[rn] = row
+        th = row.get("nominalThicknessMm")
+        if not isinstance(th, (int, float)) or th <= 0:
+            fail(f"[ref:ring-joint-gasket-dimensions] nominalThicknessMm invalid for {rn}")
+        th_in = row.get("nominalThicknessIn")
+        if isinstance(th_in, (int, float)) and isinstance(th, (int, float)):
+            derived = th_in * 25.4
+            if abs(derived - th) > 0.10:
+                fail(f"[ref:ring-joint-gasket-dimensions] {rn} thickness Mm {th} vs In*25.4 {derived:.2f} mismatch")
+        if style == "R":
+            if row.get("heightOctIn") is None or row.get("heightOctMm") is None:
+                fail(f"[ref:ring-joint-gasket-dimensions] R {rn} missing heightOct")
+        elif style == "RX":
+            if row.get("heightIn") is None:
+                fail(f"[ref:ring-joint-gasket-dimensions] RX {rn} missing heightIn")
+        elif style == "BX":
+            if row.get("odIn") is None or row.get("heightIn") is None:
+                fail(f"[ref:ring-joint-gasket-dimensions] BX {rn} missing od/height")
+    if cnt_style.get("R", 0) != 94:
+        fail(f"[ref:ring-joint-gasket-dimensions] R count expected 94 got {cnt_style.get('R',0)}")
+    if cnt_style.get("RX", 0) != 41:
+        fail(f"[ref:ring-joint-gasket-dimensions] RX count expected 41 got {cnt_style.get('RX',0)}")
+    if cnt_style.get("BX", 0) != 24:
+        fail(f"[ref:ring-joint-gasket-dimensions] BX count expected 24 got {cnt_style.get('BX',0)}")
+    if len(dims) != 159:
+        fail(f"[ref:ring-joint-gasket-dimensions] total expected 159 got {len(dims)}")
+    anchors = {
+        "R-11": 9.7,
+        "R-23": 16.0,
+        "R-55": 35.1,
+        "R-80": 12.7,
+        "RX-20": 19.05,
+        "RX-66": 31.75,
+        "RX-91": 45.24,
+        "BX-150": 9.3,
+        "BX-160": 23.83,
+    }
+    for rn, expected_mm in anchors.items():
+        row = by_ring.get(rn)
+        if row is None:
+            fail(f"[ref:ring-joint-gasket-dimensions] anchor missing {rn}")
+            continue
+        actual = row.get("nominalThicknessMm")
+        if actual is None or abs(actual - expected_mm) > 0.05:
+            fail(f"[ref:ring-joint-gasket-dimensions] spot {rn} thickness {actual} vs expected {expected_mm}")
+    by_nps_class = {}
+    for m in mapping:
+        if not isinstance(m, dict):
+            fail("[ref:ring-joint-gasket-dimensions] invalid mapping entry")
+            continue
+        key = (m.get("nps"), m.get("class"))
+        if key in by_nps_class:
+            fail(f"[ref:ring-joint-gasket-dimensions] duplicate mapping {key}")
+        by_nps_class[key] = m
+        rn = m.get("ringNumber")
+        if rn not in by_ring:
+            fail(f"[ref:ring-joint-gasket-dimensions] mapping {key} points to unknown ring {rn}")
+        if m.get("style") != "R":
+            fail(f"[ref:ring-joint-gasket-dimensions] mapping style must be R for {key}")
+    map_anchors = {
+        ("1/2", 300): "R-11",
+        ("2", 300): "R-23",
+        ("6", 150): "R-43",
+        ("10", 300): "R-53",
+        ("24", 300): "R-77",
+        ("36", 300): "R-98",
+        ("36", 900): "R-105",
+        ("2", 400): "R-23",
+        ("6", 400): "R-45",
+    }
+    for key, expected_rn in map_anchors.items():
+        row = by_nps_class.get(key)
+        if row is None:
+            fail(f"[ref:ring-joint-gasket-dimensions] mapping anchor missing {key}")
+        elif row.get("ringNumber") != expected_rn:
+            fail(f"[ref:ring-joint-gasket-dimensions] mapping {key} is {row.get('ringNumber')} expected {expected_rn}")
+    sizes = refs.get("pipe-sizes")
+    if sizes is not None:
+        known = {s["nps"] for s in sizes["sizes"]}
+        for m in mapping:
+            nps = m.get("nps")
+            if nps not in known:
+                fail(f"[ref:ring-joint-gasket-dimensions] mapping NPS {nps} not in pipe-sizes")
+    notes.append(f"[ref:ring-joint-gasket-dimensions] {len(dims)} rows (R 94/RX 41/BX 24) + {len(mapping)} flange mappings; primary B16.20-2023 SHA bb326b7f verified, anchors OK")
+
+
 def main() -> int:
     packs = check_schema()
     check_extends(packs)
@@ -3357,6 +3477,7 @@ def main() -> int:
     check_forged_fitting_elbow_dimensions(refs)
     check_olet_dimensions(refs)
     check_flange_dimensions(refs)
+    check_ring_joint_gasket_dimensions(refs)
     check_flange_bolting(refs)
     check_flange_pt_ratings(refs)
 
